@@ -11,6 +11,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <title>MIREVÉ | PARFUM — Butik Parfüm Kataloğu</title>
+<meta property="og:title" content="MIREVÉ | PARFUM — Butik Parfüm Kataloğu">
+<meta property="og:description" content="Seçkin niş ve tasarımcı parfüm koleksiyonu. Notaları inceleyin, tek tıkla sipariş verin.">
+<meta property="og:type" content="website">
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
@@ -762,8 +765,11 @@
   <div class="flex items-center gap-2">
     <button onclick="clearCart()" class="text-xs text-amber-200/70 hover:text-white px-2 py-1">Temizle</button>
     <button onclick="openCartModal()" class="subtle-btn text-xs font-semibold px-3 py-2 rounded-xl">Sepeti Gör</button>
+    <button type="button" onclick="openCartInstagramOrder()" class="bg-gradient-to-r from-fuchsia-600 to-rose-600 hover:opacity-95 text-white font-bold text-xs px-3 py-2 rounded-xl flex items-center gap-1" title="Instagram DM ile Sipariş Oluştur">
+      <i class="fa-brands fa-instagram text-sm"></i> <span class="hidden sm:inline">Instagram</span>
+    </button>
     <a id="bar-wa-direct" href="https://api.whatsapp.com/send?phone=905374709906&text=Merhaba%2C%20MIREV%C3%89%20%7C%20PARFUM%20%C3%BCr%C3%BCnlerinden%20sipari%C5%9F%20vermek%20istiyorum." target="_blank" rel="noopener noreferrer" onclick="return handleDirectWhatsAppClick(event)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-3.5 py-2 rounded-xl flex items-center gap-1.5">
-      <i class="fa-brands fa-whatsapp text-sm"></i> WhatsApp Sipariş Oluştur
+      <i class="fa-brands fa-whatsapp text-sm"></i> <span class="hidden sm:inline">WhatsApp</span> Sipariş
     </a>
   </div>
 </div>
@@ -791,10 +797,15 @@
       <span id="cart-final-total" class="text-lg font-bold text-[#8c5a18]">₺0</span>
     </div>
     <input id="cart-customer" oninput="syncCartWhatsAppLinks()" placeholder="Adınız / Teslimat Notunuz (Opsiyonel)" class="w-full bg-[#faf6f0] border border-[#dfd0bc] rounded-xl p-2.5 text-xs mb-3 text-[#2c1e16]">
-    <a id="modal-wa-direct" href="https://api.whatsapp.com/send?phone=905374709906&text=Merhaba%2C%20MIREV%C3%89%20%7C%20PARFUM%20%C3%BCr%C3%BCnlerinden%20sipari%C5%9F%20vermek%20istiyorum." target="_blank" rel="noopener noreferrer" onclick="return handleDirectWhatsAppClick(event)" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-2 shadow">
-      <i class="fa-brands fa-whatsapp text-base"></i> WhatsApp Sipariş Oluştur (+90 537 470 99 06)
-    </a>
-    <p class="text-[10px] text-center text-[#8a6d59] mt-2">WhatsApp mesajında fiyat yazmaz; yalnızca seçtiğiniz ürün adları yer alır.</p>
+    <div class="space-y-2">
+      <a id="modal-wa-direct" href="https://api.whatsapp.com/send?phone=905374709906&text=Merhaba%2C%20MIREV%C3%89%20%7C%20PARFUM%20%C3%BCr%C3%BCnlerinden%20sipari%C5%9F%20vermek%20istiyorum." target="_blank" rel="noopener noreferrer" onclick="return handleDirectWhatsAppClick(event)" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-2 shadow">
+        <i class="fa-brands fa-whatsapp text-base"></i> WhatsApp Sipariş Oluştur (+90 537 470 99 06)
+      </a>
+      <button type="button" onclick="openCartInstagramOrder()" class="w-full bg-gradient-to-r from-fuchsia-600 via-rose-600 to-amber-500 hover:opacity-95 text-white font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-2 shadow">
+        <i class="fa-brands fa-instagram text-base"></i> Instagram DM ile Sipariş Oluştur
+      </button>
+    </div>
+    <p class="text-[10px] text-center text-[#8a6d59] mt-2">Sipariş mesajında fiyat yazmaz; yalnızca seçtiğiniz ürün adları yer alır. Instagram DM seçildiğinde mesaj panoya kopyalanır ve sohbet açılır.</p>
   </div>
 </div>
 
@@ -891,9 +902,13 @@
             <input id="set-wa" placeholder="905374709906" class="w-full bg-white border border-[#dfd0bc] rounded-xl p-2">
           </div>
           <div>
-            <label class="block font-semibold text-[#5c4334] mb-1">Yönetici PIN Kodu</label>
-            <input type="password" inputmode="numeric" id="set-pin" placeholder="Değiştirmek için yeni PIN" class="w-full bg-white border border-[#dfd0bc] rounded-xl p-2">
+            <label class="block font-semibold text-[#5c4334] mb-1">Instagram Kullanıcı Adı</label>
+            <input id="set-ig" placeholder="@mireveparfum" class="w-full bg-white border border-[#dfd0bc] rounded-xl p-2">
           </div>
+        </div>
+        <div>
+          <label class="block font-semibold text-[#5c4334] mb-1">Yönetici PIN Kodu</label>
+          <input type="password" inputmode="numeric" id="set-pin" placeholder="Değiştirmek için yeni PIN" class="w-full bg-white border border-[#dfd0bc] rounded-xl p-2">
         </div>
       </div>
 
@@ -1195,7 +1210,7 @@ const DEFAULT_WA_PHONE = '905374709906';
 function esc(str) {
   return String(str ?? '').replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
 }
-const APP_VER = '19';
+const APP_VER = '23';
 function safeImg(src) {
   let s = String(src || '').trim();
   if (s.startsWith('data:image/') || s.startsWith('https://')) return s;
@@ -1267,6 +1282,50 @@ function openSingleProductWhatsApp(id) {
 }
 function openDirectGeneralWA() {
   openWhatsAppDirect('Merhaba, MIREVÉ | PARFUM kataloğunuzdan sipariş vermek istiyorum.');
+}
+
+function getInstagramHandle() {
+  return String(siteConfig.instagram || '').trim().replace(/^@+/, '');
+}
+function buildInstagramDmUrl() {
+  const h = getInstagramHandle();
+  return h ? `https://ig.me/m/${encodeURIComponent(h)}` : 'https://www.instagram.com/direct/inbox/';
+}
+async function openInstagramOrder(text) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+  } catch (e) {}
+  showAdminToast('✓ Sipariş mesajı kopyalandı! Instagram DM açılıyor, yapıştırıp gönderin.');
+  const url = buildInstagramDmUrl();
+  const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  setTimeout(() => {
+    if (isMobile) {
+      window.location.href = url;
+    } else {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+  }, 350);
+}
+function openSingleProductInstagram(id) {
+  const p = products.find(x => x.id === id);
+  if (!p) return;
+  const txt = `Merhaba, MIREVÉ | PARFUM kataloğunuzdan bu ürün için sipariş vermek istiyorum:\n• ${p.brand} — ${p.name} (${p.ml})`;
+  openInstagramOrder(txt);
+}
+function openCartInstagramOrder() {
+  openInstagramOrder(composeOrderMessage());
+}
+function openDirectGeneralIG() {
+  openInstagramOrder('Merhaba, MIREVÉ | PARFUM kataloğunuzdan sipariş vermek istiyorum.');
 }
 
 function sha256Fallback(ascii) {
@@ -1351,7 +1410,7 @@ const TONE_THEMES = {
 
 const QUICK_BRANDS = ['Chanel','Tom Ford','Dior','Creed','Versace','Yves Saint Laurent','Gucci','Hermès','Giorgio Armani','Jean Paul Gaultier','Xerjoff','Maison Francis Kurkdjian','Louis Vuitton','Parfums de Marly','Burberry','Chloé'];
 
-let siteConfig = { storeName: 'MIREVÉ | PARFUM', whatsapp: '905374709906', layout: 'mobile-app', adminPinHash: '158a323a7ba44870f23d96f1516dd70aa48e9a72db4ebb026b0a89e212a208ab' };
+let siteConfig = { storeName: 'MIREVÉ | PARFUM', whatsapp: '905374709906', instagram: '', layout: 'mobile-app', adminPinHash: '158a323a7ba44870f23d96f1516dd70aa48e9a72db4ebb026b0a89e212a208ab' };
 let products = [];
 let activeArch = 'mobile-app';
 
@@ -1655,6 +1714,9 @@ function renderHeader() {
           <a href="${buildWhatsAppUrl('Merhaba, MIREVÉ | PARFUM kataloğunuzdan sipariş vermek istiyorum.')}" target="_blank" rel="noopener noreferrer" class="bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1">
             <i class="fa-brands fa-whatsapp text-sm"></i> <span class="hidden md:inline">WhatsApp</span>
           </a>
+          <button type="button" onclick="openDirectGeneralIG()" class="bg-gradient-to-r from-fuchsia-600 to-rose-600 hover:opacity-95 text-white px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1" title="Instagram DM">
+            <i class="fa-brands fa-instagram text-sm"></i> <span class="hidden md:inline">Instagram</span>
+          </button>
           <button onclick="openCartModal()" class="accent-btn px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5">
             <i class="fa-solid fa-bag-shopping"></i> <span id="header-cart-count">${cartIds.length}</span>
           </button>
@@ -2154,7 +2216,10 @@ function openDetail(id) {
               ${inCart ? '✓ Sepetten Çıkar' : '+ Sepete Ekle'}
             </button>
             <button type="button" onclick="openSingleProductWhatsApp(${p.id})" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 whitespace-nowrap">
-              <i class="fa-brands fa-whatsapp text-base"></i> Hemen Al
+              <i class="fa-brands fa-whatsapp text-base"></i> WhatsApp Al
+            </button>
+            <button type="button" onclick="openSingleProductInstagram(${p.id})" class="flex-1 bg-gradient-to-r from-fuchsia-600 to-rose-600 hover:opacity-95 text-white font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 whitespace-nowrap">
+              <i class="fa-brands fa-instagram text-base"></i> Instagram DM
             </button>
             <button type="button" onclick="openShareModal(${p.id})" class="w-full sm:w-auto bg-gradient-to-r from-fuchsia-600 via-rose-600 to-amber-500 hover:opacity-95 text-white font-bold py-2.5 px-3.5 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-sm whitespace-nowrap" title="WhatsApp &amp; Instagram'da Paylaş">
               <i class="fa-solid fa-share-nodes text-sm"></i> Paylaş
@@ -2307,34 +2372,99 @@ async function generateStoryCardBlob(p) {
     ctx.fillText(notes.slice(0, 5).join(' • '), W / 2, 1550);
   }
 
-  // Alt CTA
+  // Alt CTA + WhatsApp & Instagram Bilgisi
+  const waDigits = normalizeWaPhone(siteConfig.whatsapp) || DEFAULT_WA_PHONE;
+  const waFormatted = waDigits.length === 12 && waDigits.startsWith('90')
+    ? `+90 ${waDigits.slice(2,5)} ${waDigits.slice(5,8)} ${waDigits.slice(8,10)} ${waDigits.slice(10,12)}`
+    : '+' + waDigits;
+  const igHandle = (siteConfig.instagram || '').trim();
+  const igFormatted = igHandle ? (igHandle.startsWith('@') ? igHandle : '@' + igHandle) : '';
+
   ctx.fillStyle = 'rgba(255,255,255,0.14)';
-  ctx.fillRect(190, 1650, W - 380, 96);
+  ctx.fillRect(140, 1615, W - 280, 185);
   ctx.strokeStyle = 'rgba(255,255,255,0.45)';
   ctx.lineWidth = 2;
-  ctx.strokeRect(190, 1650, W - 380, 96);
+  ctx.strokeRect(140, 1615, W - 280, 185);
+
+  ctx.fillStyle = 'rgba(255,230,180,0.95)';
+  ctx.font = 'bold 26px sans-serif';
+  ctx.fillText('SİPARİŞ & DETAYLAR İÇİN BİZE YAZIN', W / 2, 1668);
+
   ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 30px sans-serif';
-  ctx.fillText('SİPARİŞ & DETAYLAR İÇİN BİZE YAZIN', W / 2, 1710);
+  ctx.font = 'bold 34px sans-serif';
+  if (igFormatted) {
+    ctx.fillText(`WhatsApp: ${waFormatted}`, W / 2, 1722);
+    ctx.fillStyle = 'rgba(255,255,255,0.90)';
+    ctx.font = '600 30px sans-serif';
+    ctx.fillText(`Instagram: ${igFormatted}`, W / 2, 1770);
+  } else {
+    ctx.fillText(`WhatsApp: ${waFormatted}`, W / 2, 1742);
+  }
 
   return new Promise((resolve) => canvas.toBlob(b => resolve(b), 'image/png'));
+}
+
+async function copyTextReliable(text) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (e) {}
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+async function shareInstagramLink(id) {
+  const p = products.find(x => x.id === id);
+  if (!p) return;
+  const statusEl = document.getElementById('share-status');
+  const url = getProductShareUrl(p);
+  const fullText = `✨ ${p.brand} — ${p.name} (${p.ml})\n${url}`;
+  await copyTextReliable(fullText);
+
+  if (statusEl) statusEl.textContent = '✓ Tıklanabilir ürün linki kopyalandı! Instagram DM açılıyor, kişiyi seçip yapıştırın.';
+  showAdminToast('✓ Ürün linki kopyalandı! Instagram DM açılıyor...');
+
+  const dmUrl = 'https://www.instagram.com/direct/inbox/';
+  const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  setTimeout(() => {
+    if (isMobile) {
+      window.location.href = dmUrl;
+    } else {
+      window.open(dmUrl, '_blank', 'noopener,noreferrer');
+    }
+  }, 350);
 }
 
 async function shareStoryNative(id) {
   const p = products.find(x => x.id === id);
   if (!p) return;
   const statusEl = document.getElementById('share-status');
-  if (statusEl) statusEl.textContent = '9:16 Hikaye görseli hazırlanıyor...';
+  if (statusEl) statusEl.textContent = 'Hikaye görseli hazırlanıyor...';
+  const url = getProductShareUrl(p);
+  await copyTextReliable(url);
   try {
     const blob = await generateStoryCardBlob(p);
     const safeName = (p.brand + '_' + p.name).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 40) + '_hikaye.png';
     const file = blob ? new File([blob], safeName, { type: 'image/png' }) : null;
     const text = getProductShareText(p);
-    const url = getProductShareUrl(p);
 
     if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
       await navigator.share({ files: [file], title: `${p.brand} — ${p.name}`, text });
-      if (statusEl) statusEl.textContent = '✓ Paylaşım menüsü açıldı!';
+      if (statusEl) statusEl.textContent = '✓ Görsel paylaşıldı ve ürün linki panoya kopyalandı! Hikayede "Bağlantı" etiketine yapıştırabilirsiniz.';
       return;
     }
     if (navigator.share) {
@@ -2342,20 +2472,18 @@ async function shareStoryNative(id) {
       if (statusEl) statusEl.textContent = '✓ Paylaşım menüsü açıldı!';
       return;
     }
-    // Masaüstü / desteklemeyen tarayıcı: görseli indir + linki kopyala
     if (blob) {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = safeName;
       a.click();
     }
-    if (navigator.clipboard) await navigator.clipboard.writeText(url).catch(() => {});
-    if (statusEl) statusEl.textContent = '✓ 9:16 Hikaye görseli indirildi ve link kopyalandı. Instagram/WhatsApp Hikayenize ekleyebilirsiniz.';
+    if (statusEl) statusEl.textContent = '✓ Hikaye görseli indirildi ve ürün linki kopyalandı. Hikayede Bağlantı etiketine yapıştırabilirsiniz.';
   } catch (err) {
     if (err && err.name === 'AbortError') {
       if (statusEl) statusEl.textContent = '';
     } else {
-      if (statusEl) statusEl.textContent = 'Paylaşım başlatılamadı; "Hikaye Görseli İndir" butonunu kullanabilirsiniz.';
+      if (statusEl) statusEl.textContent = 'Paylaşım başlatılamadı; "Görseli İndir" butonunu kullanabilirsiniz.';
     }
   }
 }
@@ -2364,7 +2492,7 @@ async function downloadStoryCard(id) {
   const p = products.find(x => x.id === id);
   if (!p) return;
   const statusEl = document.getElementById('share-status');
-  if (statusEl) statusEl.textContent = '9:16 Hikaye görseli oluşturuluyor...';
+  if (statusEl) statusEl.textContent = 'Hikaye görseli oluşturuluyor...';
   const blob = await generateStoryCardBlob(p);
   if (!blob) {
     if (statusEl) statusEl.textContent = 'Görsel oluşturulamadı.';
@@ -2375,7 +2503,7 @@ async function downloadStoryCard(id) {
   a.href = URL.createObjectURL(blob);
   a.download = safeName;
   a.click();
-  if (statusEl) statusEl.textContent = '✓ 9:16 Hikaye/Durum görseli indirildi! Instagram Hikaye veya WhatsApp Durum olarak paylaşabilirsiniz.';
+  if (statusEl) statusEl.textContent = '✓ Hikaye/Durum görseli indirildi! Instagram Hikaye veya WhatsApp Durum olarak paylaşabilirsiniz.';
 }
 
 async function copyProductLink(id) {
@@ -2419,20 +2547,25 @@ function openShareModal(id) {
     </div>
     <div class="space-y-2">
       <button type="button" onclick="shareToWhatsAppPick(${p.id})" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl text-xs flex items-center justify-center gap-2 shadow-sm">
-        <i class="fa-brands fa-whatsapp text-base"></i> WhatsApp'ta Kişiye veya Duruma Gönder
+        <i class="fa-brands fa-whatsapp text-base"></i> WhatsApp'ta Paylaş (Kişi / Durum — Tıklanabilir Link)
       </button>
-      <button type="button" onclick="shareStoryNative(${p.id})" class="w-full bg-gradient-to-r from-fuchsia-600 via-rose-600 to-amber-500 hover:opacity-95 text-white font-bold py-3 px-4 rounded-xl text-xs flex items-center justify-center gap-2 shadow-sm">
-        <i class="fa-brands fa-instagram text-base"></i> Instagram Hikaye / DM &amp; Durum Paylaş (9:16 Görsel)
+      <button type="button" onclick="shareInstagramLink(${p.id})" class="w-full bg-gradient-to-r from-fuchsia-600 via-rose-600 to-amber-500 hover:opacity-95 text-white font-bold py-3 px-4 rounded-xl text-xs flex items-center justify-center gap-2 shadow-sm">
+        <i class="fa-brands fa-instagram text-base"></i> Instagram'da Paylaş (Kişi / DM Seç — Tıklanabilir Link)
       </button>
-      <button type="button" onclick="downloadStoryCard(${p.id})" class="w-full bg-[#2c1e16] hover:bg-[#442f22] text-amber-100 font-bold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-2">
-        <i class="fa-solid fa-download"></i> 9:16 Hikaye / Durum Görselini İndir
+      <button type="button" onclick="shareStoryNative(${p.id})" class="w-full bg-gradient-to-r from-purple-700 to-pink-600 hover:opacity-95 text-white font-bold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-2 shadow-sm">
+        <i class="fa-solid fa-mobile-screen-button text-sm"></i> Hikaye / Durum Görseli Paylaş
       </button>
-      <button type="button" onclick="copyProductLink(${p.id})" class="w-full bg-[#f3eadc] hover:bg-[#e8dccb] text-[#2c1e16] font-bold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-2 border border-[#dfd0bc]">
-        <i class="fa-solid fa-link"></i> Doğrudan Ürün Linkini Kopyala
-      </button>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" onclick="downloadStoryCard(${p.id})" class="bg-[#2c1e16] hover:bg-[#442f22] text-amber-100 font-bold py-2.5 px-3 rounded-xl text-[11px] flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-download"></i> Görseli İndir
+        </button>
+        <button type="button" onclick="copyProductLink(${p.id})" class="bg-[#f3eadc] hover:bg-[#e8dccb] text-[#2c1e16] font-bold py-2.5 px-3 rounded-xl text-[11px] flex items-center justify-center gap-1.5 border border-[#dfd0bc]">
+          <i class="fa-solid fa-link"></i> Linki Kopyala
+        </button>
+      </div>
     </div>
     <p id="share-status" class="text-[11px] text-center text-emerald-700 font-semibold mt-3 min-h-[16px]"></p>
-    <p class="text-[10px] text-center text-[#8a6d59] mt-1">Mobilde "Instagram Hikaye / DM &amp; Durum Paylaş" butonuna basınca telefonunuzun paylaşım ekranı 9:16 hikaye görseliyle birlikte açılır.</p>
+    <p class="text-[10px] text-center text-[#8a6d59] mt-1"><b>Not:</b> Instagram DM'de link doğrudan tıklanır ve alan kişide parfüm sayfası açılır. Instagram Hikaye'de ise görsel paylaşılırken ürün linki otomatik kopyalanır — Hikaye ekranında <b>Bağlantı (Link)</b> etiketine yapıştırarak tıklanabilir yapabilirsiniz.</p>
   `;
   document.getElementById('share-modal').classList.remove('hidden');
 }
@@ -2585,6 +2718,8 @@ function openSettingsModal() {
   }
   document.getElementById('set-store').value = siteConfig.storeName || 'MIREVÉ | PARFUM';
   document.getElementById('set-wa').value = siteConfig.whatsapp || DEFAULT_WA_PHONE;
+  const igEl = document.getElementById('set-ig');
+  if (igEl) igEl.value = siteConfig.instagram || '';
   document.getElementById('set-pin').value = '';
   document.getElementById('set-gh-owner').value = localStorage.getItem('pd_gh_owner') || detected.owner;
   document.getElementById('set-gh-repo').value = localStorage.getItem('pd_gh_repo') || detected.repo;
@@ -2597,6 +2732,8 @@ async function saveSettings(e) {
   siteConfig.storeName = document.getElementById('set-store').value.trim() || 'MIREVÉ | PARFUM';
   siteConfig.layout = document.getElementById('set-layout').value;
   siteConfig.whatsapp = normalizeWaPhone(document.getElementById('set-wa').value) || DEFAULT_WA_PHONE;
+  const igVal = (document.getElementById('set-ig')?.value || '').trim().replace(/^@+/, '');
+  siteConfig.instagram = igVal ? '@' + igVal : '';
   const newPin = document.getElementById('set-pin').value.trim();
   if (newPin) siteConfig.adminPinHash = await sha256Hex(newPin);
 
