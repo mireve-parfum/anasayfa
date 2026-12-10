@@ -773,6 +773,11 @@
   <div id="detail-box" onclick="handleDetailBoxClick(event)" class="modal-sheet w-full max-w-2xl rounded-3xl overflow-hidden shadow-2xl max-h-[88vh] overflow-y-auto border-2 text-[#2c1e16] cursor-pointer"></div>
 </div>
 
+<!-- PARFÜM PAYLAŞIM (WHATSAPP / INSTAGRAM / HİKAYE / DURUM) MODALI -->
+<div id="share-modal" onclick="closeModal('share-modal')" class="modal-backdrop fixed inset-0 z-[55] bg-black/75 backdrop-blur-sm hidden flex items-center justify-center p-3">
+  <div id="share-box" onclick="event.stopPropagation()" class="modal-sheet bg-[#fffdf9] border border-[#e3d5c3] rounded-3xl w-full max-w-md p-5 shadow-2xl max-h-[90vh] overflow-y-auto text-[#2c1e16]"></div>
+</div>
+
 <!-- MÜŞTERİ SEPET & WHATSAPP SİPARİŞ MODALI -->
 <div id="cart-modal" onclick="closeModal('cart-modal')" class="modal-backdrop fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden flex items-center justify-center p-3">
   <div onclick="event.stopPropagation()" class="modal-sheet bg-[#fffdf9] border border-[#e3d5c3] rounded-3xl w-full max-w-md p-5 shadow-2xl max-h-[90vh] overflow-y-auto text-[#2c1e16]">
@@ -1190,7 +1195,7 @@ const DEFAULT_WA_PHONE = '905374709906';
 function esc(str) {
   return String(str ?? '').replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
 }
-const APP_VER = '18';
+const APP_VER = '19';
 function safeImg(src) {
   let s = String(src || '').trim();
   if (s.startsWith('data:image/') || s.startsWith('https://')) return s;
@@ -1470,6 +1475,10 @@ async function initApp() {
 
   updateCartBar();
   switchArchitecture(activeArch, false);
+  const sharedId = Number(params.get('urun'));
+  if (sharedId && products.some(p => p.id === sharedId)) {
+    setTimeout(() => openDetail(sharedId), 150);
+  }
 }
 
 function applyCustomVars(vars) {
@@ -2090,7 +2099,7 @@ function handleDetailBoxClick(e) {
 }
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
-    ['detail-modal','cart-modal','advisor-modal','settings-modal','labeler-modal','studio-modal'].forEach(id => {
+    ['share-modal','detail-modal','cart-modal','advisor-modal','settings-modal','labeler-modal','studio-modal'].forEach(id => {
       const el = document.getElementById(id);
       if (el && !el.classList.contains('hidden')) closeModal(id);
     });
@@ -2141,11 +2150,14 @@ function openDetail(id) {
             <p><b>Kalıcılık:</b> ${esc(p.longevity || 'Yüksek')} • <b>Yayılım:</b> ${esc(p.sillage || 'Orta-Güçlü')}</p>
           </div>
           <div class="flex flex-wrap gap-2 pt-1">
-            <button onclick="toggleCart(${p.id});openDetail(${p.id})" class="flex-1 ${inCart ? 'bg-emerald-700' : 'bg-[#2c1e16]'} text-white font-bold py-2.5 px-3 rounded-xl text-xs">
+            <button onclick="toggleCart(${p.id});openDetail(${p.id})" class="flex-1 ${inCart ? 'bg-emerald-700' : 'bg-[#2c1e16]'} text-white font-bold py-2.5 px-3 rounded-xl text-xs whitespace-nowrap">
               ${inCart ? '✓ Sepetten Çıkar' : '+ Sepete Ekle'}
             </button>
-            <button type="button" onclick="openSingleProductWhatsApp(${p.id})" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5">
+            <button type="button" onclick="openSingleProductWhatsApp(${p.id})" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 whitespace-nowrap">
               <i class="fa-brands fa-whatsapp text-base"></i> Hemen Al
+            </button>
+            <button type="button" onclick="openShareModal(${p.id})" class="w-full sm:w-auto bg-gradient-to-r from-fuchsia-600 via-rose-600 to-amber-500 hover:opacity-95 text-white font-bold py-2.5 px-3.5 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-sm whitespace-nowrap" title="WhatsApp &amp; Instagram'da Paylaş">
+              <i class="fa-solid fa-share-nodes text-sm"></i> Paylaş
             </button>
           </div>
           <div>
@@ -2169,6 +2181,260 @@ function openDetail(id) {
 
     </div>`;
   document.getElementById('detail-modal').classList.remove('hidden');
+}
+
+// --- PARFÜM PAYLAŞIM (WHATSAPP / INSTAGRAM / HİKAYE & DURUM) ---
+function getProductShareUrl(p) {
+  try {
+    const u = new URL(window.location.href);
+    u.searchParams.delete('yonetim');
+    u.searchParams.delete('alt');
+    u.searchParams.set('urun', String(p.id));
+    return u.toString();
+  } catch(e) {
+    return window.location.origin + window.location.pathname + '?urun=' + p.id;
+  }
+}
+
+function getProductShareText(p) {
+  const store = siteConfig.storeName || 'MIREVÉ | PARFUM';
+  const url = getProductShareUrl(p);
+  return `✨ *${p.brand}* — ${p.name} (${p.ml})\n${p.tone} • ${p.gender}\n\n${store} koleksiyonundan incele:\n${url}`;
+}
+
+function shareToWhatsAppPick(id) {
+  const p = products.find(x => x.id === id);
+  if (!p) return;
+  const text = getProductShareText(p);
+  const url = 'https://api.whatsapp.com/send?text=' + encodeURIComponent(text);
+  const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  if (isMobile) {
+    window.location.href = url;
+  } else {
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
+}
+
+function loadImgForCanvas(src) {
+  return new Promise((resolve) => {
+    if (!src) { resolve(null); return; }
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+async function generateStoryCardBlob(p) {
+  const W = 1080, H = 1920;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  const theme = TONE_THEMES[p.tone] || TONE_THEMES['Oryantal'];
+  const store = (siteConfig.storeName || 'MIREVÉ | PARFUM').toUpperCase();
+
+  // Arka plan degrade
+  const grad = ctx.createLinearGradient(0, 0, W, H);
+  grad.addColorStop(0, '#16110e');
+  grad.addColorStop(0.5, theme.accent || '#78350f');
+  grad.addColorStop(1, '#120d0a');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  // İnce altın çerçeve
+  ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(48, 48, W - 96, H - 96);
+
+  // Üst Mağaza Başlığı
+  ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  ctx.font = 'bold 44px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(store, W / 2, 145);
+
+  ctx.fillStyle = 'rgba(255,255,255,0.65)';
+  ctx.font = '600 24px sans-serif';
+  ctx.fillText('HAUTE PARFUMERIE • ÖZEL KOLEKSİYON', W / 2, 192);
+
+  // Ürün Fotoğrafı Kartı
+  const boxX = 120, boxY = 250, boxW = W - 240, boxH = 980, r = 44;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(boxX + r, boxY);
+  ctx.lineTo(boxX + boxW - r, boxY);
+  ctx.quadraticCurveTo(boxX + boxW, boxY, boxX + boxW, boxY + r);
+  ctx.lineTo(boxX + boxW, boxY + boxH - r);
+  ctx.quadraticCurveTo(boxX + boxW, boxY + boxH, boxX + boxW - r, boxY + boxH);
+  ctx.lineTo(boxX + r, boxY + boxH);
+  ctx.quadraticCurveTo(boxX, boxY + boxH, boxX, boxY + boxH - r);
+  ctx.lineTo(boxX, boxY + r);
+  ctx.quadraticCurveTo(boxX, boxY, boxX + r, boxY);
+  ctx.closePath();
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  ctx.clip();
+
+  const img = await loadImgForCanvas(safeImg(p.img));
+  if (img) {
+    const scale = Math.max(boxW / img.width, boxH / img.height);
+    const dw = img.width * scale;
+    const dh = img.height * scale;
+    ctx.drawImage(img, boxX + (boxW - dw) / 2, boxY + (boxH - dh) / 2, dw, dh);
+  }
+  ctx.restore();
+
+  // Marka & Parfüm Adı
+  ctx.fillStyle = 'rgba(255,230,180,0.92)';
+  ctx.font = 'bold 34px sans-serif';
+  ctx.fillText(String(p.brand || '').toUpperCase(), W / 2, 1320);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 64px Georgia, serif';
+  const nameStr = String(p.name || '');
+  ctx.fillText(nameStr.length > 24 ? nameStr.slice(0, 23) + '…' : nameStr, W / 2, 1405);
+
+  ctx.fillStyle = 'rgba(255,255,255,0.82)';
+  ctx.font = '500 32px sans-serif';
+  ctx.fillText(`${p.tone}  •  ${p.gender}  •  ${p.ml}`, W / 2, 1475);
+
+  // Notalar (varsa)
+  const notes = p.notes ? [...(p.notes.top||[]).slice(0,2), ...(p.notes.heart||[]).slice(0,2), ...(p.notes.base||[]).slice(0,2)] : [];
+  if (notes.length) {
+    ctx.fillStyle = 'rgba(255,255,255,0.72)';
+    ctx.font = 'italic 28px Georgia, serif';
+    ctx.fillText(notes.slice(0, 5).join(' • '), W / 2, 1550);
+  }
+
+  // Alt CTA
+  ctx.fillStyle = 'rgba(255,255,255,0.14)';
+  ctx.fillRect(190, 1650, W - 380, 96);
+  ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(190, 1650, W - 380, 96);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 30px sans-serif';
+  ctx.fillText('SİPARİŞ & DETAYLAR İÇİN BİZE YAZIN', W / 2, 1710);
+
+  return new Promise((resolve) => canvas.toBlob(b => resolve(b), 'image/png'));
+}
+
+async function shareStoryNative(id) {
+  const p = products.find(x => x.id === id);
+  if (!p) return;
+  const statusEl = document.getElementById('share-status');
+  if (statusEl) statusEl.textContent = '9:16 Hikaye görseli hazırlanıyor...';
+  try {
+    const blob = await generateStoryCardBlob(p);
+    const safeName = (p.brand + '_' + p.name).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 40) + '_hikaye.png';
+    const file = blob ? new File([blob], safeName, { type: 'image/png' }) : null;
+    const text = getProductShareText(p);
+    const url = getProductShareUrl(p);
+
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: `${p.brand} — ${p.name}`, text });
+      if (statusEl) statusEl.textContent = '✓ Paylaşım menüsü açıldı!';
+      return;
+    }
+    if (navigator.share) {
+      await navigator.share({ title: `${p.brand} — ${p.name}`, text, url });
+      if (statusEl) statusEl.textContent = '✓ Paylaşım menüsü açıldı!';
+      return;
+    }
+    // Masaüstü / desteklemeyen tarayıcı: görseli indir + linki kopyala
+    if (blob) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = safeName;
+      a.click();
+    }
+    if (navigator.clipboard) await navigator.clipboard.writeText(url).catch(() => {});
+    if (statusEl) statusEl.textContent = '✓ 9:16 Hikaye görseli indirildi ve link kopyalandı. Instagram/WhatsApp Hikayenize ekleyebilirsiniz.';
+  } catch (err) {
+    if (err && err.name === 'AbortError') {
+      if (statusEl) statusEl.textContent = '';
+    } else {
+      if (statusEl) statusEl.textContent = 'Paylaşım başlatılamadı; "Hikaye Görseli İndir" butonunu kullanabilirsiniz.';
+    }
+  }
+}
+
+async function downloadStoryCard(id) {
+  const p = products.find(x => x.id === id);
+  if (!p) return;
+  const statusEl = document.getElementById('share-status');
+  if (statusEl) statusEl.textContent = '9:16 Hikaye görseli oluşturuluyor...';
+  const blob = await generateStoryCardBlob(p);
+  if (!blob) {
+    if (statusEl) statusEl.textContent = 'Görsel oluşturulamadı.';
+    return;
+  }
+  const safeName = (p.brand + '_' + p.name).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 40) + '_hikaye.png';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = safeName;
+  a.click();
+  if (statusEl) statusEl.textContent = '✓ 9:16 Hikaye/Durum görseli indirildi! Instagram Hikaye veya WhatsApp Durum olarak paylaşabilirsiniz.';
+}
+
+async function copyProductLink(id) {
+  const p = products.find(x => x.id === id);
+  if (!p) return;
+  const url = getProductShareUrl(p);
+  const statusEl = document.getElementById('share-status');
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(url);
+    } else {
+      const inp = document.createElement('input');
+      inp.value = url;
+      document.body.appendChild(inp);
+      inp.select();
+      document.execCommand('copy');
+      document.body.removeChild(inp);
+    }
+    if (statusEl) statusEl.textContent = '✓ Ürün linki kopyalandı! İstediğiniz sohbete veya hikayeye yapıştırabilirsiniz.';
+  } catch (e) {
+    if (statusEl) statusEl.textContent = url;
+  }
+}
+
+function openShareModal(id) {
+  const p = products.find(x => x.id === id);
+  if (!p) return;
+  const box = document.getElementById('share-box');
+  box.innerHTML = `
+    <div class="flex justify-between items-center mb-3 pb-2 border-b border-[#eee2d3]">
+      <h3 class="font-bold text-base text-[#2c1e16]"><i class="fa-solid fa-share-nodes text-rose-600 mr-1.5"></i>Parfümü Paylaş</h3>
+      <button type="button" onclick="closeModal('share-modal')" class="text-[#8a6d59] hover:text-black"><i class="fa-solid fa-xmark text-xl"></i></button>
+    </div>
+    <div class="flex items-center gap-3 bg-[#faf6f0] p-2.5 rounded-2xl border border-[#e8dccb] mb-3.5">
+      <img src="${safeImg(p.img)}" alt="${esc(p.name)}" class="w-14 h-16 rounded-xl object-cover border border-[#e3d5c3] bg-white shrink-0">
+      <div class="min-w-0">
+        <p class="text-[10px] font-bold uppercase tracking-wider text-[#8c5a18] truncate">${esc(p.brand)}</p>
+        <p class="font-bold text-sm text-[#2c1e16] truncate">${esc(p.name)}</p>
+        <p class="text-[11px] text-[#7a5d4b]">${esc(p.tone)} • ${esc(p.gender)} • ${esc(p.ml)}</p>
+      </div>
+    </div>
+    <div class="space-y-2">
+      <button type="button" onclick="shareToWhatsAppPick(${p.id})" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl text-xs flex items-center justify-center gap-2 shadow-sm">
+        <i class="fa-brands fa-whatsapp text-base"></i> WhatsApp'ta Kişiye veya Duruma Gönder
+      </button>
+      <button type="button" onclick="shareStoryNative(${p.id})" class="w-full bg-gradient-to-r from-fuchsia-600 via-rose-600 to-amber-500 hover:opacity-95 text-white font-bold py-3 px-4 rounded-xl text-xs flex items-center justify-center gap-2 shadow-sm">
+        <i class="fa-brands fa-instagram text-base"></i> Instagram Hikaye / DM &amp; Durum Paylaş (9:16 Görsel)
+      </button>
+      <button type="button" onclick="downloadStoryCard(${p.id})" class="w-full bg-[#2c1e16] hover:bg-[#442f22] text-amber-100 font-bold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-2">
+        <i class="fa-solid fa-download"></i> 9:16 Hikaye / Durum Görselini İndir
+      </button>
+      <button type="button" onclick="copyProductLink(${p.id})" class="w-full bg-[#f3eadc] hover:bg-[#e8dccb] text-[#2c1e16] font-bold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-2 border border-[#dfd0bc]">
+        <i class="fa-solid fa-link"></i> Doğrudan Ürün Linkini Kopyala
+      </button>
+    </div>
+    <p id="share-status" class="text-[11px] text-center text-emerald-700 font-semibold mt-3 min-h-[16px]"></p>
+    <p class="text-[10px] text-center text-[#8a6d59] mt-1">Mobilde "Instagram Hikaye / DM &amp; Durum Paylaş" butonuna basınca telefonunuzun paylaşım ekranı 9:16 hikaye görseliyle birlikte açılır.</p>
+  `;
+  document.getElementById('share-modal').classList.remove('hidden');
 }
 
 // --- SEPET & WHATSAPP ---
