@@ -1129,7 +1129,7 @@ function esc(str) {
 }
 function safeImg(src) {
   const s = String(src || '').trim();
-  if (s.startsWith('data:image/') || s.startsWith('https://') || s.startsWith('images/') || s.startsWith('./images/')) return s;
+  if (s.startsWith('data:image/') || s.startsWith('https://') || s.startsWith('images/') || s.startsWith('./images/') || /^(\.\/)?[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)$/i.test(s)) return s;
   return '';
 }
 function safeCssColor(col) {
