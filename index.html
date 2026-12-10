@@ -2,6 +2,9 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' blob:; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src https://cdnjs.cloudflare.com https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://api.github.com; object-src 'none'; base-uri 'self'; form-action 'self';">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -536,6 +539,77 @@
   body.arch-mobile-app .chip-off { background: rgba(255,255,255,0.88); border: 1px solid #e3d1c1; color: #5c4235; }
   body.arch-mobile-app .chip-on { background: #c2593f; border: 1px solid #c2593f; color: #ffffff; }
 
+  
+  /* 7-25. ÖZEL LÜKS VİTRİN TEMALARI (DİNAMİK CSS DEĞİŞKEN SİSTEMİ) */
+  body.arch-custom {
+    background: var(--th-bg, #0d0b09);
+    color: var(--th-text, #f5efe6);
+    font-family: var(--th-body-font, 'Inter', sans-serif);
+  }
+  body.arch-custom .brand-font,
+  body.arch-custom .editorial-font { font-family: var(--th-head-font, 'Playfair Display', serif); }
+  body.arch-custom .site-header {
+    background: var(--th-header-bg, rgba(13,11,9,0.88));
+    border-bottom: 1px solid var(--th-border, #3a2e1d);
+  }
+  body.arch-custom .p-card {
+    background: var(--th-card, #171411);
+    backdrop-filter: blur(9px);
+    border: 1px solid var(--th-border, #3a2e1d);
+    border-radius: var(--th-radius, 18px);
+    box-shadow: var(--th-shadow, 0 8px 24px rgba(0,0,0,0.12));
+    transition: all .2s ease;
+  }
+  body.arch-custom .p-card:hover {
+    border-color: var(--th-accent, #d4af37);
+    transform: translateY(-2px);
+  }
+  body.arch-custom .accent-btn {
+    background: var(--th-accent, #d4af37);
+    color: var(--th-accent-text, #0d0b09);
+    border-radius: var(--th-btn-radius, 12px);
+  }
+  body.arch-custom .subtle-btn {
+    background: var(--th-subtle-bg, rgba(255,255,255,0.08));
+    border: 1px solid var(--th-border, #3a2e1d);
+    color: var(--th-text, #f5efe6);
+    border-radius: var(--th-btn-radius, 12px);
+  }
+  body.arch-custom .filter-box {
+    background: var(--th-card, #171411);
+    backdrop-filter: blur(9px);
+    border: 1px solid var(--th-border, #3a2e1d);
+    border-radius: var(--th-radius, 18px);
+  }
+  body.arch-custom .search-inp {
+    background: var(--th-input-bg, rgba(0,0,0,0.18));
+    border: 1px solid var(--th-border, #3a2e1d);
+    color: var(--th-text, #f5efe6);
+    border-radius: var(--th-btn-radius, 12px);
+  }
+  body.arch-custom .search-inp option {
+    background: var(--th-bg, #171411);
+    color: var(--th-text, #f5efe6);
+  }
+  body.arch-custom .chip-off {
+    background: var(--th-subtle-bg, rgba(255,255,255,0.06));
+    border: 1px solid var(--th-border, #3a2e1d);
+    color: var(--th-muted, #b8a892);
+  }
+  body.arch-custom .chip-on {
+    background: var(--th-accent, #d4af37);
+    border: 1px solid var(--th-accent, #d4af37);
+    color: var(--th-accent-text, #0d0b09);
+  }
+  body.arch-custom .card-price { color: var(--th-accent, #d4af37) !important; }
+  body.arch-custom #brand-watermark-stage .wm-glow {
+    background: radial-gradient(circle at 20% 20%, var(--th-glow, rgba(212,175,55,0.12)), transparent 50%);
+  }
+  body.arch-custom .wm-word.wm-solid { color: var(--th-wm-solid, rgba(212,175,55,0.07)); }
+  body.arch-custom .wm-word.wm-outline { color: transparent; -webkit-text-stroke: 1px var(--th-wm-outline, rgba(212,175,55,0.12)); }
+  body.arch-custom .wm-sep { color: var(--th-wm-outline, rgba(212,175,55,0.18)); }
+  body.arch-custom .wm-bottle-frame img { opacity: 0.30; }
+
   @media (max-width: 768px), (pointer: coarse) {
     /* Mobilde arka plan animasyonlarını ve ağır GPU/RAM efektlerini kapat */
     .wm-row,
@@ -564,6 +638,7 @@
     body.arch-midnight-royal .p-card,
     body.arch-scent-lab .p-card,
     body.arch-mobile-app .p-card,
+    body.arch-custom .p-card,
     .filter-box {
       backdrop-filter: none !important;
       -webkit-backdrop-filter: none !important;
@@ -575,7 +650,7 @@
   }
 </style>
 </head>
-<body class="arch-maison-noir min-h-screen">
+<body class="arch-mobile-app min-h-screen">
 
 <!-- SAYDAM DÜNYA MARKALARI + PÜSKÜRTÜLMÜŞ SIVI RENGİNDE PARFÜM ŞİŞELERİ ARKA PLAN KATMANI -->
 <div id="brand-watermark-stage" aria-hidden="true">
@@ -589,9 +664,9 @@
   <div class="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2">
     <div class="flex items-center justify-between">
       <span class="text-[11px] font-bold tracking-wider uppercase text-amber-300 flex items-center gap-1.5">
-        <i class="fa-solid fa-layer-group"></i> 6 Farklı Vitrin Tasarımı:
+        <i class="fa-solid fa-layer-group"></i> 25 Vitrin Tasarımı:
       </span>
-      <span id="active-arch-label" class="sm:hidden text-[11px] font-semibold text-emerald-300">1. Maison Noir</span>
+      <span id="active-arch-label" class="sm:hidden text-[11px] font-semibold text-emerald-300">1. Mobil Story Vitrin</span>
     </div>
     <div id="arch-switcher-pills" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
   </div>
@@ -651,21 +726,16 @@
         <input type="text" id="search-input" oninput="render()" placeholder="Marka, parfüm adı veya koku notası (vanilya, ud, gül, bergamot) ara..." class="search-inp w-full py-2.5 pl-9 pr-4 text-sm focus:outline-none">
         <i class="fa-solid fa-magnifying-glass absolute left-3 top-3.5 opacity-50 text-xs"></i>
       </div>
-      <!-- CİNSİYET SEKMELERİ -->
-      <div id="gender-tabs" class="flex gap-1.5 overflow-x-auto no-scrollbar"></div>
-    </div>
-
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-1">
-        <span class="text-[11px] font-semibold opacity-70 shrink-0">Koku Tonu:</span>
-        <div id="tone-chips" class="flex gap-1.5 overflow-x-auto no-scrollbar"></div>
-      </div>
-      <div class="flex gap-1 shrink-0">
-        <button onclick="setViewMode('grid')" id="vm-grid" class="px-2.5 py-1.5 text-[11px] font-semibold chip-off rounded-lg">Izgara</button>
-        <button onclick="setViewMode('gender-board')" id="vm-gender-board" class="px-2.5 py-1.5 text-[11px] font-semibold chip-off rounded-lg">3'lü Cinsiyet</button>
-        <button onclick="setViewMode('brand-gender')" id="vm-brand-gender" class="px-2.5 py-1.5 text-[11px] font-semibold chip-off rounded-lg">Marka Bazlı</button>
+      <!-- MARKA FİLTRESİ -->
+      <div class="relative md:w-56 shrink-0">
+        <i class="fa-solid fa-crown absolute left-3 top-3.5 opacity-55 text-xs pointer-events-none"></i>
+        <select id="brand-filter-select" onchange="selectBrandByValue(this.value)" aria-label="Marka Filtresi" class="search-inp w-full py-2.5 pl-8 pr-3 text-xs sm:text-sm font-semibold focus:outline-none cursor-pointer">
+          <option value="Tümü">Tüm Markalar</option>
+        </select>
       </div>
     </div>
+    <!-- CİNSİYET SEKMELERİ -->
+    <div id="gender-tabs" class="flex gap-1.5 overflow-x-auto no-scrollbar"></div>
   </div>
 
   <!-- MARKA FİLTRE ALANI (MİMARİYE GÖRE STORY BALONU VEYA ÇİP) -->
@@ -807,14 +877,7 @@
           </div>
           <div>
             <label class="block font-semibold text-[#5c4334] mb-1">Aktif Vitrin Tasarımı</label>
-            <select id="set-layout" class="w-full bg-white border border-[#dfd0bc] rounded-xl p-2">
-              <option value="maison-noir">1. Maison Noir (Siyah-Altın Galeri)</option>
-              <option value="paris-editorial">2. Paris Editorial (Vogue Beyaz)</option>
-              <option value="atelier-botanica">3. Atelier Botanica (Akor Barlı Cam)</option>
-              <option value="midnight-royal">4. Midnight Royal (Lacivert 3'lü Vitrin)</option>
-              <option value="scent-lab">5. Scent Lab (Nota Etiketli Teknik)</option>
-              <option value="mobile-app">6. Mobil Story &amp; App Vitrin</option>
-            </select>
+            <select id="set-layout" class="w-full bg-white border border-[#dfd0bc] rounded-xl p-2"></select>
           </div>
         </div>
         <div class="grid grid-cols-2 gap-2">
@@ -1127,9 +1190,14 @@ const DEFAULT_WA_PHONE = '905374709906';
 function esc(str) {
   return String(str ?? '').replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
 }
+const APP_VER = '15';
 function safeImg(src) {
-  const s = String(src || '').trim();
-  if (s.startsWith('data:image/') || s.startsWith('https://') || s.startsWith('images/') || s.startsWith('./images/') || /^(\.\/)?[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)$/i.test(s)) return s;
+  let s = String(src || '').trim();
+  if (s.startsWith('data:image/') || s.startsWith('https://')) return s;
+  if (s.startsWith('./images/')) s = s.slice(9);
+  else if (s.startsWith('images/')) s = s.slice(7);
+  const clean = s.split('?')[0];
+  if (/^(\.\/)?[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)$/i.test(clean)) return clean + '?v=' + APP_VER;
   return '';
 }
 function safeCssColor(col) {
@@ -1259,14 +1327,33 @@ async function sha256Hex(str) {
   return sha256Fallback(unescape(encodeURIComponent(str)));
 }
 
-// --- 6 FARKLI VİTRİN & MİMARİ ALTERNATİF TANIMI ---
+// --- 25 FARKLI VİTRİN & MİMARİ TASARIM TANIMI ---
 const ARCHITECTURES = [
-  { id: 'maison-noir', num: '1', name: 'Maison Noir', sub: 'Siyah-Altın Galeri & Split Vitrin', defaultView: 'grid' },
-  { id: 'paris-editorial', num: '2', name: 'Paris Editorial', sub: 'Vogue Beyaz Minimalist Dergi', defaultView: 'grid' },
-  { id: 'atelier-botanica', num: '3', name: 'Atelier Botanica', sub: 'Akor Barlı Organik Cam Butik', defaultView: 'grid' },
-  { id: 'midnight-royal', num: '4', name: 'Midnight Royal', sub: 'Gece Laciverti 3’lü Cinsiyet Vitrini', defaultView: 'gender-board' },
-  { id: 'scent-lab', num: '5', name: 'Scent Lab', sub: 'Nota Piramitli Niş Laboratuvar', defaultView: 'grid' },
-  { id: 'mobile-app', num: '6', name: 'Mobil Story Vitrin', sub: 'Marka Baloncuklu App Tasarımı', defaultView: 'grid' }
+  { id: 'mobile-app', num: '1', name: 'Mobil Story Vitrin', sub: 'Marka Baloncuklu Hızlı Mobil Vitrin (Varsayılan)' },
+  { id: 'maison-noir', num: '2', name: 'Maison Noir', sub: 'Siyah-Altın Galeri & Split Vitrin' },
+  { id: 'paris-editorial', num: '3', name: 'Paris Editorial', sub: 'Vogue Beyaz Minimalist Dergi' },
+  { id: 'atelier-botanica', num: '4', name: 'Atelier Botanica', sub: 'Akor Barlı Organik Cam Butik' },
+  { id: 'midnight-royal', num: '5', name: 'Midnight Royal', sub: 'Gece Laciverti VIP Vitrin' },
+  { id: 'scent-lab', num: '6', name: 'Scent Lab', sub: 'Nota Piramitli Niş Laboratuvar' },
+  { id: 'royal-gold', num: '7', name: 'Royal Gold', sub: 'Antik Altın Varak & Saray Lüksü', vars: { bg:'#0d0b09', header:'rgba(13,11,9,0.9)', card:'rgba(23,20,17,0.9)', text:'#f5efe6', muted:'#b8a892', accent:'#d4af37', accentText:'#0d0b09', border:'#3a2e1d', subtle:'rgba(255,255,255,0.06)', input:'rgba(0,0,0,0.35)', headFont:"'Cinzel',serif", radius:'18px', glow:'rgba(212,175,55,0.14)', wmSolid:'rgba(212,175,55,0.075)', wmOutline:'rgba(212,175,55,0.14)' } },
+  { id: 'emerald-palace', num: '8', name: 'Emerald Palace', sub: 'Zümrüt Yeşili & Pirinç Detaylar', vars: { bg:'#071915', header:'rgba(7,25,21,0.9)', card:'rgba(14,38,32,0.9)', text:'#ecfdf5', muted:'#8ec4b4', accent:'#d4a853', accentText:'#071915', border:'#1d453b', subtle:'rgba(255,255,255,0.06)', input:'rgba(0,0,0,0.3)', headFont:"'Cinzel',serif", radius:'18px', glow:'rgba(212,168,83,0.14)', wmSolid:'rgba(212,168,83,0.07)', wmOutline:'rgba(142,196,180,0.13)' } },
+  { id: 'parisian-atelier', num: '9', name: 'Parisian Atelier', sub: 'Sıcak Krem & Şampanya Altın', vars: { bg:'#faf6f0', header:'rgba(250,246,240,0.92)', card:'rgba(255,253,249,0.92)', text:'#2c1e16', muted:'#7a5d4b', accent:'#b8862d', accentText:'#ffffff', border:'#e8dccb', subtle:'#f3eadc', input:'#ffffff', headFont:"'Playfair Display',serif", radius:'20px', glow:'rgba(184,134,45,0.10)', wmSolid:'rgba(140,90,24,0.06)', wmOutline:'rgba(184,134,45,0.12)' } },
+  { id: 'imperial-oud', num: '10', name: 'Imperial Oud', sub: 'Bordo & Bronz Oryantal Lüks', vars: { bg:'#170c0e', header:'rgba(23,12,14,0.9)', card:'rgba(36,19,22,0.9)', text:'#faf0f0', muted:'#c49ca2', accent:'#c87d4b', accentText:'#170c0e', border:'#47242a', subtle:'rgba(255,255,255,0.06)', input:'rgba(0,0,0,0.35)', headFont:"'Cormorant Garamond',serif", radius:'16px', glow:'rgba(200,125,75,0.14)', wmSolid:'rgba(200,125,75,0.075)', wmOutline:'rgba(200,125,75,0.14)' } },
+  { id: 'scandinavian-botanical', num: '11', name: 'Scandinavian Botanical', sub: 'Adaçayı Yeşili & İskandinav Sade', vars: { bg:'#f3f5f0', header:'rgba(243,245,240,0.92)', card:'rgba(252,253,249,0.92)', text:'#232d25', muted:'#647567', accent:'#5a7860', accentText:'#ffffff', border:'#dce3d7', subtle:'#e8eee4', input:'#ffffff', headFont:"'Cormorant Garamond',serif", radius:'20px', glow:'rgba(90,120,96,0.10)', wmSolid:'rgba(35,45,37,0.055)', wmOutline:'rgba(90,120,96,0.12)' } },
+  { id: 'tokyo-zen', num: '12', name: 'Tokyo Zen Wabi-Sabi', sub: 'Doğal Taş & Seramik Minimalizm', vars: { bg:'#efece6', header:'rgba(239,236,230,0.92)', card:'rgba(248,246,242,0.94)', text:'#2b2824', muted:'#7d766c', accent:'#8c7355', accentText:'#ffffff', border:'#dcd6cc', subtle:'#e5e0d8', input:'#ffffff', headFont:"'Cormorant Garamond',serif", radius:'12px', glow:'rgba(140,115,85,0.09)', wmSolid:'rgba(43,40,36,0.055)', wmOutline:'rgba(140,115,85,0.11)' } },
+  { id: 'glassmorphic-luxury', num: '13', name: 'Glassmorphic Lavanta', sub: 'Buzlu Cam & Lavanta İpek', vars: { bg:'#f4eff7', header:'rgba(244,239,247,0.88)', card:'rgba(255,255,255,0.82)', text:'#261f2b', muted:'#6e6178', accent:'#8b5cf6', accentText:'#ffffff', border:'#e2d6ee', subtle:'#efe7f7', input:'#ffffff', headFont:"'Playfair Display',serif", radius:'24px', glow:'rgba(139,92,246,0.10)', wmSolid:'rgba(109,40,217,0.055)', wmOutline:'rgba(139,92,246,0.12)' } },
+  { id: 'swiss-typographic', num: '14', name: 'Swiss Typographic', sub: 'Cesur Kırmızı & İsviçre Tasarımı', vars: { bg:'#f7f7f5', header:'rgba(255,255,255,0.94)', card:'#ffffff', text:'#141414', muted:'#595959', accent:'#e03131', accentText:'#ffffff', border:'#141414', subtle:'#ededeb', input:'#ffffff', headFont:"'Space Grotesk',sans-serif", bodyFont:"'Space Grotesk',sans-serif", radius:'4px', btnRadius:'4px', glow:'rgba(224,49,49,0.07)', wmSolid:'rgba(20,20,20,0.05)', wmOutline:'rgba(224,49,49,0.11)' } },
+  { id: 'sunset-amber', num: '15', name: 'Sunset Amber', sub: 'Gün Batımı Kehribar & Tarçın', vars: { bg:'#24120a', header:'rgba(36,18,10,0.92)', card:'rgba(51,26,16,0.9)', text:'#fff2e6', muted:'#d9a78b', accent:'#e87a35', accentText:'#24120a', border:'#5c2f1b', subtle:'rgba(255,255,255,0.07)', input:'rgba(0,0,0,0.32)', headFont:"'Playfair Display',serif", radius:'18px', glow:'rgba(232,122,53,0.16)', wmSolid:'rgba(232,122,53,0.075)', wmOutline:'rgba(232,122,53,0.14)' } },
+  { id: 'rose-peony', num: '16', name: 'Rose & Peony', sub: 'Pudra Pembe, Gül & Şampanya', vars: { bg:'#fdf4f6', header:'rgba(253,244,246,0.92)', card:'rgba(255,255,255,0.92)', text:'#3d1f28', muted:'#8f5d6c', accent:'#c95b7a', accentText:'#ffffff', border:'#f3d5de', subtle:'#fae6ec', input:'#ffffff', headFont:"'Playfair Display',serif", radius:'22px', glow:'rgba(201,91,122,0.10)', wmSolid:'rgba(159,18,57,0.055)', wmOutline:'rgba(201,91,122,0.12)' } },
+  { id: 'mediterranean-azure', num: '17', name: 'Mediterranean Azure', sub: 'Akdeniz Mavisi & Ferah Sahil', vars: { bg:'#f0f8fc', header:'rgba(240,248,252,0.92)', card:'rgba(255,255,255,0.92)', text:'#0e2c40', muted:'#4f748c', accent:'#0284c7', accentText:'#ffffff', border:'#cde6f5', subtle:'#e2f2fb', input:'#ffffff', headFont:"'Playfair Display',serif", radius:'20px', glow:'rgba(2,132,199,0.10)', wmSolid:'rgba(14,44,64,0.055)', wmOutline:'rgba(2,132,199,0.12)' } },
+  { id: 'mystical-amethyst', num: '18', name: 'Mystical Amethyst', sub: 'Derin Mor, Lavanta & Gümüş', vars: { bg:'#140d1f', header:'rgba(20,13,31,0.9)', card:'rgba(31,21,48,0.9)', text:'#f3ecff', muted:'#b5a3d4', accent:'#a855f7', accentText:'#ffffff', border:'#3b2859', subtle:'rgba(255,255,255,0.07)', input:'rgba(0,0,0,0.35)', headFont:"'Cinzel',serif", radius:'18px', glow:'rgba(168,85,247,0.16)', wmSolid:'rgba(168,85,247,0.075)', wmOutline:'rgba(168,85,247,0.14)' } },
+  { id: 'forest-moss', num: '19', name: 'Forest Moss', sub: 'Derin Orman Yeşili & Vetiver', vars: { bg:'#121a13', header:'rgba(18,26,19,0.92)', card:'rgba(27,38,29,0.9)', text:'#ebf2eb', muted:'#9ab09d', accent:'#7ca362', accentText:'#121a13', border:'#2f4232', subtle:'rgba(255,255,255,0.06)', input:'rgba(0,0,0,0.32)', headFont:"'Cormorant Garamond',serif", radius:'16px', glow:'rgba(124,163,98,0.14)', wmSolid:'rgba(124,163,98,0.075)', wmOutline:'rgba(124,163,98,0.14)' } },
+  { id: 'iridescent-cyber', num: '20', name: 'Iridescent Indigo', sub: 'Sedefli İndigo & Modern Cam', vars: { bg:'#f2f4fa', header:'rgba(242,244,250,0.9)', card:'rgba(255,255,255,0.88)', text:'#1b1e36', muted:'#63688a', accent:'#6366f1', accentText:'#ffffff', border:'#d7dcf2', subtle:'#e8ebfa', input:'#ffffff', headFont:"'Space Grotesk',sans-serif", bodyFont:"'Space Grotesk',sans-serif", radius:'18px', glow:'rgba(99,102,241,0.10)', wmSolid:'rgba(27,30,54,0.055)', wmOutline:'rgba(99,102,241,0.13)' } },
+  { id: 'dark-holographic', num: '21', name: 'Dark Holographic', sub: 'Siyah Üzeri Buz Mavisi Prizma', vars: { bg:'#090910', header:'rgba(9,9,16,0.9)', card:'rgba(18,18,31,0.9)', text:'#f4f4ff', muted:'#9a9ac2', accent:'#38bdf8', accentText:'#090910', border:'#2d2d4d', subtle:'rgba(255,255,255,0.06)', input:'rgba(0,0,0,0.4)', headFont:"'Space Grotesk',sans-serif", bodyFont:"'Space Grotesk',sans-serif", radius:'16px', glow:'rgba(56,189,248,0.15)', wmSolid:'rgba(56,189,248,0.075)', wmOutline:'rgba(56,189,248,0.14)' } },
+  { id: 'liquid-fluid', num: '22', name: 'Liquid Turquoise', sub: 'Turkuaz Akışkan & Modern Ferah', vars: { bg:'#eef6f8', header:'rgba(238,246,248,0.92)', card:'rgba(255,255,255,0.92)', text:'#102a36', muted:'#547685', accent:'#0d9488', accentText:'#ffffff', border:'#c7e3e8', subtle:'#dff0f3', input:'#ffffff', headFont:"'Playfair Display',serif", radius:'24px', glow:'rgba(13,148,136,0.10)', wmSolid:'rgba(16,42,54,0.055)', wmOutline:'rgba(13,148,136,0.12)' } },
+  { id: 'cyberpunk-gold', num: '23', name: 'Cyberpunk Gold', sub: 'Mat Siyah & Keskin Altın Neon', vars: { bg:'#080808', header:'rgba(8,8,8,0.94)', card:'#111111', text:'#fffbeb', muted:'#a89f82', accent:'#f59e0b', accentText:'#080808', border:'#f59e0b', subtle:'#1c1917', input:'#18181b', headFont:"'Space Grotesk',sans-serif", bodyFont:"'Space Grotesk',sans-serif", radius:'8px', btnRadius:'8px', glow:'rgba(245,158,11,0.15)', wmSolid:'rgba(245,158,11,0.075)', wmOutline:'rgba(245,158,11,0.15)' } },
+  { id: 'vintage-apothecary', num: '24', name: 'Vintage Apothecary', sub: 'Kraft Kağıt & Antik Eczacı Şişesi', vars: { bg:'#efe4d2', header:'rgba(239,228,210,0.94)', card:'rgba(248,241,229,0.94)', text:'#362517', muted:'#785c42', accent:'#7a4b26', accentText:'#ffffff', border:'#cbb595', subtle:'#e5d5bc', input:'#fffaf2', headFont:"'Cormorant Garamond',serif", radius:'10px', glow:'rgba(122,75,38,0.10)', wmSolid:'rgba(54,37,23,0.06)', wmOutline:'rgba(122,75,38,0.12)' } },
+  { id: 'neo-classical', num: '25', name: 'Neo-Classical Bordeaux', sub: 'Mermer Dokulu Bordo & Saray Mirası', vars: { bg:'#faf5f3', header:'rgba(250,245,243,0.92)', card:'rgba(255,255,255,0.94)', text:'#2e1017', muted:'#7a4b55', accent:'#7a162b', accentText:'#ffffff', border:'#e6cfd4', subtle:'#f4e6e9', input:'#ffffff', headFont:"'Cinzel',serif", radius:'14px', glow:'rgba(122,22,43,0.09)', wmSolid:'rgba(122,22,43,0.055)', wmOutline:'rgba(122,22,43,0.12)' } }
 ];
 
 const TONE_THEMES = {
@@ -1281,9 +1368,9 @@ const TONE_THEMES = {
 
 const QUICK_BRANDS = ['Chanel','Tom Ford','Dior','Creed','Versace','Yves Saint Laurent','Gucci','Hermès','Giorgio Armani','Jean Paul Gaultier','Xerjoff','Maison Francis Kurkdjian','Louis Vuitton','Parfums de Marly','Burberry','Chloé'];
 
-let siteConfig = { storeName: 'MIREVÉ | PARFUM', whatsapp: '905374709906', layout: 'maison-noir', adminPinHash: '158a323a7ba44870f23d96f1516dd70aa48e9a72db4ebb026b0a89e212a208ab' };
+let siteConfig = { storeName: 'MIREVÉ | PARFUM', whatsapp: '905374709906', layout: 'mobile-app', adminPinHash: '158a323a7ba44870f23d96f1516dd70aa48e9a72db4ebb026b0a89e212a208ab' };
 let products = [];
-let activeArch = 'maison-noir';
+let activeArch = 'mobile-app';
 
 let colorMode = 'dark'; // 'dark' (Koyu Mod) veya 'light' (Açık Mod)
 
@@ -1336,9 +1423,8 @@ async function initApp() {
     products = data.products || [];
   } else {
     try {
-      const isAdmUrl = new URLSearchParams(window.location.search).get('yonetim') === '1';
-      const fetchUrl = isAdmUrl ? ('./products.json?v=' + Date.now()) : './products.json';
-      const res = await fetch(fetchUrl, isAdmUrl ? { cache: 'no-store' } : { cache: 'default' });
+      const fetchUrl = './products.json?v=' + APP_VER + '&t=' + Date.now();
+      const res = await fetch(fetchUrl, { cache: 'no-store' });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
       if (Array.isArray(data)) {
@@ -1361,9 +1447,16 @@ async function initApp() {
   renderSprayedBottlesBackdrop();
 
   siteConfig.whatsapp = normalizeWaPhone(siteConfig.whatsapp) || DEFAULT_WA_PHONE;
+  try {
+    if (localStorage.getItem('pd_app_ver') !== APP_VER) {
+      localStorage.removeItem('pd_preview_arch');
+      localStorage.setItem('pd_app_ver', APP_VER);
+    }
+  } catch(e) {}
   const params = new URLSearchParams(window.location.search);
   const urlAlt = params.get('alt');
-  activeArch = (urlAlt && ARCHITECTURES.some(a => a.id === urlAlt)) ? urlAlt : 'maison-noir';
+  const validArch = (id) => (id && ARCHITECTURES.some(a => a.id === id)) ? id : null;
+  activeArch = validArch(urlAlt) || validArch(siteConfig.layout) || 'mobile-app';
   try {
     const savedMode = localStorage.getItem('pd_color_mode');
     if (savedMode === 'light' || savedMode === 'dark') colorMode = savedMode;
@@ -1387,14 +1480,45 @@ async function initApp() {
   switchArchitecture(activeArch, false);
 }
 
+function applyCustomVars(vars) {
+  const root = document.documentElement.style;
+  const keys = ['--th-bg','--th-header-bg','--th-card','--th-text','--th-muted','--th-accent','--th-accent-text','--th-border','--th-subtle-bg','--th-input-bg','--th-head-font','--th-body-font','--th-radius','--th-btn-radius','--th-glow','--th-wm-solid','--th-wm-outline'];
+  if (!vars) { keys.forEach(k => root.removeProperty(k)); return; }
+  root.setProperty('--th-bg', vars.bg);
+  root.setProperty('--th-header-bg', vars.header);
+  root.setProperty('--th-card', vars.card);
+  root.setProperty('--th-text', vars.text);
+  root.setProperty('--th-muted', vars.muted);
+  root.setProperty('--th-accent', vars.accent);
+  root.setProperty('--th-accent-text', vars.accentText);
+  root.setProperty('--th-border', vars.border);
+  root.setProperty('--th-subtle-bg', vars.subtle);
+  root.setProperty('--th-input-bg', vars.input);
+  root.setProperty('--th-head-font', vars.headFont || "'Playfair Display',serif");
+  root.setProperty('--th-body-font', vars.bodyFont || "'Inter',sans-serif");
+  root.setProperty('--th-radius', vars.radius || '18px');
+  root.setProperty('--th-btn-radius', vars.btnRadius || '12px');
+  root.setProperty('--th-glow', vars.glow || 'rgba(212,175,55,0.12)');
+  root.setProperty('--th-wm-solid', vars.wmSolid || 'rgba(212,175,55,0.07)');
+  root.setProperty('--th-wm-outline', vars.wmOutline || 'rgba(212,175,55,0.12)');
+}
+
 function switchArchitecture(archId, persistPreview) {
   const arch = ARCHITECTURES.find(a => a.id === archId) || ARCHITECTURES[0];
   activeArch = arch.id;
-  document.body.className = `arch-${arch.id} ${colorMode === 'light' ? 'light-mode' : ''} min-h-screen`;
+  if (arch.vars) {
+    applyCustomVars(arch.vars);
+    document.body.className = 'arch-custom min-h-screen';
+  } else {
+    applyCustomVars(null);
+    document.body.className = `arch-${arch.id} ${colorMode === 'light' ? 'light-mode' : ''} min-h-screen`;
+  }
   if (persistPreview) {
     try { localStorage.setItem('pd_preview_arch', arch.id); } catch(e) {}
     if (isAdmin) {
       siteConfig.layout = arch.id;
+      const sel = document.getElementById('set-layout');
+      if (sel) sel.value = arch.id;
       markChanged();
     }
   }
@@ -1404,7 +1528,7 @@ function switchArchitecture(archId, persistPreview) {
   renderStudioPills();
   renderHeader();
   renderHeroSlot();
-  setViewMode(arch.defaultView || 'grid');
+  render();
 }
 
 function renderStudioPills() {
@@ -1600,7 +1724,7 @@ function renderHeroSlot() {
           <button onclick="openDirectGeneralWA()" class="subtle-btn px-3.5 py-2 text-xs font-bold"><i class="fa-brands fa-whatsapp text-emerald-600 mr-1"></i>Sipariş</button>
         </div>
       </section>`;
-  } else {
+  } else if (activeArch === 'mobile-app') {
     slot.innerHTML = `
       <section class="p-card p-4 flex items-center justify-between gap-3">
         <div>
@@ -1610,6 +1734,24 @@ function renderHeroSlot() {
         <button onclick="openDirectGeneralWA()" class="bg-emerald-600 text-white px-3.5 py-2.5 rounded-2xl text-xs font-bold shrink-0 shadow flex items-center gap-1.5">
           <i class="fa-brands fa-whatsapp text-base"></i> Sohbet
         </button>
+      </section>`;
+  } else {
+    const curArch = ARCHITECTURES.find(a => a.id === activeArch) || ARCHITECTURES[0];
+    slot.innerHTML = `
+      <section class="p-card p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="space-y-1.5">
+          <span class="text-[10px] font-bold uppercase tracking-[0.2em] opacity-75">${esc(siteConfig.storeName || 'MIREVÉ | PARFUM')} • ${esc(curArch.name)}</span>
+          <h2 class="editorial-font text-2xl sm:text-3xl font-bold leading-tight">İmza Kokunuzu Keşfedin, Tek Tıkla WhatsApp'tan Sipariş Verin.</h2>
+          <p class="text-xs opacity-75">${esc(curArch.sub)} — ${pool.length} seçkin parfüm</p>
+        </div>
+        <div class="flex gap-2 shrink-0">
+          <button onclick="openAdvisorModal()" class="accent-btn px-4 py-2.5 text-xs font-bold flex items-center gap-1.5 shadow">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> Koku Bulucu
+          </button>
+          <button onclick="openDirectGeneralWA()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5">
+            <i class="fa-brands fa-whatsapp text-sm"></i> Sipariş
+          </button>
+        </div>
       </section>`;
   }
 }
@@ -1634,11 +1776,12 @@ function getFiltered() {
   });
 }
 
-function selectToneByIndex(idx) {
-  if (toneChipList[idx] !== undefined) { activeTone = toneChipList[idx]; render(); }
-}
 function selectBrandByIndex(idx) {
   if (brandChipList[idx]) { activeBrand = brandChipList[idx].key; render(); }
+}
+function selectBrandByValue(val) {
+  activeBrand = val || 'Tümü';
+  render();
 }
 function selectGender(g) {
   activeGender = g;
@@ -1657,12 +1800,6 @@ function renderChips() {
     return `<button onclick="selectGender('${o.k}')" class="px-3 py-2 text-xs font-bold whitespace-nowrap rounded-xl transition ${act ? 'chip-on' : 'chip-off'}">${o.l}</button>`;
   }).join('');
 
-  toneChipList = ['Tümü', ...Object.keys(TONE_THEMES)];
-  document.getElementById('tone-chips').innerHTML = toneChipList.map((t, idx) => {
-    const active = activeTone === t;
-    return `<button onclick="selectToneByIndex(${idx})" class="px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap ${active ? 'chip-on' : 'chip-off'}">${esc(t)}</button>`;
-  }).join('');
-
   const pool = getVisiblePool();
   const counts = {};
   const brandImg = {};
@@ -1672,7 +1809,7 @@ function renderChips() {
   });
 
   const sortedBrands = Object.keys(counts).sort((a,b) => a === 'Etiketlenecek' ? 1 : b === 'Etiketlenecek' ? -1 : a.localeCompare(b));
-  brandChipList = [{ key: 'Tümü', label: `Tümü (${pool.length})`, img: pool[0]?.img || '' }];
+  brandChipList = [{ key: 'Tümü', label: `Tüm Markalar (${pool.length})`, short: 'Tümü', img: pool[0]?.img || '' }];
   sortedBrands.forEach(b => brandChipList.push({
     key: b,
     label: b === 'Etiketlenecek' ? `🏷️ Etiketlenecek (${counts[b]})` : `${b} (${counts[b]})`,
@@ -1680,6 +1817,11 @@ function renderChips() {
     count: counts[b],
     img: brandImg[b] || ''
   }));
+
+  const sel = document.getElementById('brand-filter-select');
+  if (sel) {
+    sel.innerHTML = brandChipList.map(c => `<option value="${esc(c.key)}" ${activeBrand === c.key ? 'selected' : ''}>${esc(c.label)}</option>`).join('');
+  }
 
   const brandSlot = document.getElementById('brand-navigation-slot');
   if (activeArch === 'mobile-app') {
@@ -1694,11 +1836,7 @@ function renderChips() {
         </button>`;
       }).join('') + `</div>`;
   } else {
-    brandSlot.innerHTML = `<div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">` +
-      brandChipList.map((c, idx) => {
-        const act = activeBrand === c.key;
-        return `<button onclick="selectBrandByIndex(${idx})" class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${act ? 'chip-on shadow-sm' : 'chip-off'}">${esc(c.label)}</button>`;
-      }).join('') + `</div>`;
+    brandSlot.innerHTML = '';
   }
 }
 
@@ -2144,8 +2282,12 @@ function detectGitHubFromUrl() {
 
 function openSettingsModal() {
   const detected = detectGitHubFromUrl();
+  const selLayout = document.getElementById('set-layout');
+  if (selLayout) {
+    selLayout.innerHTML = ARCHITECTURES.map(a => `<option value="${a.id}">${a.num}. ${esc(a.name)} — ${esc(a.sub)}</option>`).join('');
+    selLayout.value = siteConfig.layout || activeArch || 'mobile-app';
+  }
   document.getElementById('set-store').value = siteConfig.storeName || 'MIREVÉ | PARFUM';
-  document.getElementById('set-layout').value = siteConfig.layout || activeArch || 'maison-noir';
   document.getElementById('set-wa').value = siteConfig.whatsapp || DEFAULT_WA_PHONE;
   document.getElementById('set-pin').value = '';
   document.getElementById('set-gh-owner').value = localStorage.getItem('pd_gh_owner') || detected.owner;
