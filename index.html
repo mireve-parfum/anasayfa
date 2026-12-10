@@ -407,6 +407,13 @@
   body.arch-maison-noir.light-mode .hero-featured-sub { color: #5c4b38 !important; }
   body.arch-maison-noir.light-mode .hero-featured-meta { color: #9e7218 !important; }
   body.arch-maison-noir.light-mode .card-price { color: #9e7218 !important; }
+  body.arch-maison-noir.light-mode #cart-bar {
+    background: #fffdf9;
+    color: #1f1a14;
+    border-color: #d8c29d;
+    box-shadow: 0 12px 30px rgba(44, 30, 16, 0.16);
+  }
+  body.arch-maison-noir.light-mode #cart-bar p { color: #3a2e21; }
 
   /* 2. PARIS EDITORIAL — Vogue / Byredo Keskin Beyaz Dergi Mimarisi */
   body.arch-paris-editorial {
@@ -1143,11 +1150,11 @@ function openWhatsAppDirect(text) {
 function openSingleProductWhatsApp(id) {
   const p = products.find(x => x.id === id);
   if (!p) return;
-  const txt = `Merhaba, bu ürün hakkında bilgi / sipariş vermek istiyorum:\n• ${p.brand} — ${p.name} (${p.ml})`;
+  const txt = `Merhaba, MIREVÉ | PARFUM kataloğunuzdan bu ürün için sipariş vermek istiyorum:\n• *${p.brand}* — ${p.name} (${p.ml})`;
   openWhatsAppDirect(txt);
 }
 function openDirectGeneralWA() {
-  openWhatsAppDirect('Merhaba, parfüm kataloğunuz hakkında bilgi almak istiyorum.');
+  openWhatsAppDirect('Merhaba, MIREVÉ | PARFUM kataloğunuzdan sipariş vermek istiyorum.');
 }
 
 function sha256Fallback(ascii) {
@@ -2126,7 +2133,13 @@ async function publishToGitHub() {
     const body = { message: 'Katalog güncellendi (' + new Date().toLocaleString('tr-TR') + ')', content: utf8ToBase64(JSON.stringify({ config: siteConfig, products: products })) };
     if (sha) body.sha = sha;
     const putRes = await fetch(fileUrl, { method: 'PUT', headers, body: JSON.stringify(body) });
-    if (!putRes.ok) throw new Error('HTTP ' + putRes.status);
+    if (!putRes.ok) {
+      let detail = 'HTTP ' + putRes.status;
+      if (putRes.status === 401) detail = 'Token geçersiz veya süresi dolmuş (401). Yeni GitHub Token oluşturun.';
+      else if (putRes.status === 403) detail = 'Token yetkisi yetersiz (403). GitHub Token ayarında Contents: Read and write iznini açın.';
+      else if (putRes.status === 404) detail = 'Kullanıcı adı veya depo (repo) adı bulunamadı (404). Ayarları kontrol edin.';
+      throw new Error(detail);
+    }
     const putData = await putRes.json().catch(() => ({}));
     if (putData?.content?.sha) lastKnownSha = putData.content.sha;
     hasUnsavedChanges = false;
@@ -2233,13 +2246,15 @@ function switchStudioTab(t) {
 function compressImage(file) {
   return new Promise((resolve) => {
     const reader = new FileReader();
+    reader.onerror = () => resolve('');
     reader.onload = ev => {
       const img = new Image();
+      img.onerror = () => resolve('');
       img.onload = () => {
-        const scale = Math.min(1, 420 / img.width);
+        const scale = Math.min(1, 420 / (img.width || 420));
         const canvas = document.createElement('canvas');
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
         canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
         resolve(canvas.toDataURL('image/jpeg', 0.78));
       };
@@ -2314,7 +2329,9 @@ async function handleBulkFiles(e) {
       products.push({ id: assignedId, brand: 'Etiketlenecek', name: 'Ürün #' + assignedId, ml: '100 ml', price: 0, stock: 1, gender: 'Unisex', tone: 'Oryantal', batch: '', accords: [], notes: { top: [], heart: [], base: [] }, seasons: { İlkbahar: 70, Yaz: 70, Sonbahar: 70, Kış: 70 }, img: imgData });
     }
   }
+  e.target.value = '';
   markChanged(); closeModal('studio-modal'); render();
+  alert('Fotoğraflar eklendi! Kalıcı olması için üstteki yeşil "Canlıya Yayınla" butonuna basın.');
 }
 function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
 
