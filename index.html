@@ -1190,7 +1190,7 @@ const DEFAULT_WA_PHONE = '905374709906';
 function esc(str) {
   return String(str ?? '').replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
 }
-const APP_VER = '15';
+const APP_VER = '16';
 function safeImg(src) {
   let s = String(src || '').trim();
   if (s.startsWith('data:image/') || s.startsWith('https://')) return s;
@@ -2111,6 +2111,14 @@ function openDetail(id) {
             <p><b>Hacim:</b> ${esc(p.ml)}${isAdmin ? ' • <b>Stok:</b> ' + Number(p.stock) + ' adet' : ''}</p>
             <p><b>Kalıcılık:</b> ${esc(p.longevity || 'Yüksek')} • <b>Yayılım:</b> ${esc(p.sillage || 'Orta-Güçlü')}</p>
           </div>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button onclick="toggleCart(${p.id});openDetail(${p.id})" class="flex-1 ${inCart ? 'bg-emerald-700' : 'bg-[#2c1e16]'} text-white font-bold py-2.5 px-3 rounded-xl text-xs">
+              ${inCart ? '✓ Sepetten Çıkar' : '+ Sepete Ekle'}
+            </button>
+            <button type="button" onclick="openSingleProductWhatsApp(${p.id})" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5">
+              <i class="fa-brands fa-whatsapp text-base"></i> Hemen Al
+            </button>
+          </div>
           <div>
             <h4 class="text-xs font-bold uppercase tracking-wider mb-2" style="color:${theme.accent}">Ana Akorlar</h4>
             ${accordsHTML}
@@ -2130,14 +2138,6 @@ function openDetail(id) {
 
       <div class="grid grid-cols-4 gap-2">${seasonsHTML}</div>
 
-      <div class="flex flex-wrap gap-2 pt-1">
-        <button onclick="toggleCart(${p.id});openDetail(${p.id})" class="flex-1 ${inCart ? 'bg-emerald-700' : 'bg-[#2c1e16]'} text-white font-bold py-2.5 px-3 rounded-xl text-xs">
-          ${inCart ? '✓ Sepetten Çıkar' : '+ Sepete Ekle'}
-        </button>
-        <button type="button" onclick="openSingleProductWhatsApp(${p.id})" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5">
-          <i class="fa-brands fa-whatsapp text-base"></i> WhatsApp'tan Sipariş Ver
-        </button>
-      </div>
     </div>`;
   document.getElementById('detail-modal').classList.remove('hidden');
 }
