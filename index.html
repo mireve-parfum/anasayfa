@@ -536,9 +536,42 @@
   body.arch-mobile-app .chip-off { background: rgba(255,255,255,0.88); border: 1px solid #e3d1c1; color: #5c4235; }
   body.arch-mobile-app .chip-on { background: #c2593f; border: 1px solid #c2593f; color: #ffffff; }
 
+  @media (max-width: 768px), (pointer: coarse) {
+    /* Mobilde arka plan animasyonlarını ve ağır GPU/RAM efektlerini kapat */
+    .wm-row,
+    .wm-row.drift-left,
+    .wm-row.drift-right,
+    .wm-bottle-pod,
+    .wm-liquid-mist,
+    .wm-mist-droplets {
+      animation: none !important;
+      will-change: auto !important;
+    }
+    #wm-bottles-layer,
+    .wm-liquid-mist,
+    .wm-liquid-aura,
+    .wm-mist-droplets {
+      display: none !important;
+    }
+    #brand-watermark-stage .wm-grid {
+      transform: rotate(-4deg) !important;
+    }
+    header.site-header,
+    .modal-backdrop,
+    body.arch-maison-noir .p-card,
+    body.arch-paris-editorial .p-card,
+    body.arch-atelier-botanica .p-card,
+    body.arch-midnight-royal .p-card,
+    body.arch-scent-lab .p-card,
+    body.arch-mobile-app .p-card,
+    .filter-box {
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+  }
   @media (max-width: 640px) {
-    .modal-backdrop { padding: 0.4rem !important; align-items: flex-end !important; }
-    .modal-sheet { border-bottom-left-radius: 1.25rem; border-bottom-right-radius: 1.25rem; max-height: 92vh !important; }
+    .modal-backdrop { padding: 0.5rem !important; align-items: center !important; }
+    .modal-sheet { border-radius: 1.25rem !important; max-height: 86vh !important; max-height: 86dvh !important; }
   }
 </style>
 </head>
@@ -667,7 +700,7 @@
 
 <!-- KOKU TONUNA GÖRE DİNAMİK DETAY MODALI -->
 <div id="detail-modal" onclick="closeModal('detail-modal')" class="modal-backdrop fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden flex items-center justify-center p-3">
-  <div id="detail-box" onclick="event.stopPropagation()" class="modal-sheet w-full max-w-2xl rounded-3xl overflow-hidden shadow-2xl max-h-[92vh] overflow-y-auto border-2 text-[#2c1e16]"></div>
+  <div id="detail-box" onclick="handleDetailBoxClick(event)" class="modal-sheet w-full max-w-2xl rounded-3xl overflow-hidden shadow-2xl max-h-[88vh] overflow-y-auto border-2 text-[#2c1e16] cursor-pointer"></div>
 </div>
 
 <!-- MÜŞTERİ SEPET & WHATSAPP SİPARİŞ MODALI -->
@@ -1010,16 +1043,18 @@ const WORLD_LUXURY_BRANDS = [
 function renderWorldBrandBackdrop() {
   const grid = document.getElementById('brand-watermark-grid');
   if (!grid) return;
+  const isMob = window.matchMedia && window.matchMedia('(max-width: 768px), (pointer: coarse)').matches;
   const fonts = ['wm-f-cinzel', 'wm-f-playfair', 'wm-f-cormorant', 'wm-f-grotesk'];
-  const rowCount = 9;
+  const rowCount = isMob ? 5 : 9;
   let html = '';
   for (let r = 0; r < rowCount; r++) {
-    const dir = r % 2 === 0 ? 'drift-left' : 'drift-right';
+    const dir = isMob ? '' : (r % 2 === 0 ? 'drift-left' : 'drift-right');
     const slice = [];
-    for (let i = 0; i < 8; i++) {
+    const perRow = isMob ? 4 : 8;
+    for (let i = 0; i < perRow; i++) {
       slice.push(WORLD_LUXURY_BRANDS[(r * 5 + i) % WORLD_LUXURY_BRANDS.length]);
     }
-    const repeated = [...slice, ...slice, ...slice];
+    const repeated = isMob ? slice : [...slice, ...slice, ...slice];
     const rowItems = repeated.map((brand, idx) => {
       const fClass = fonts[(r + idx) % fonts.length];
       const styleClass = (r + idx) % 2 === 0 ? 'wm-solid' : 'wm-outline';
@@ -1037,6 +1072,10 @@ const CUSTOM_BRAND_BOTTLES = [{"brand":"Chanel","name":"Coco Mademoiselle","rgb"
 function renderSprayedBottlesBackdrop() {
   const layer = document.getElementById('wm-bottles-layer');
   if (!layer) return;
+  if (window.matchMedia && window.matchMedia('(max-width: 768px), (pointer: coarse)').matches) {
+    layer.innerHTML = '';
+    return;
+  }
 
   const slots = [
     { x: 6,  y: 15, rot: -10, spray: -24, w: 126, h: 168 },
@@ -1068,7 +1107,7 @@ function renderSprayedBottlesBackdrop() {
         <div class="wm-mist-droplets"></div>
         <div class="wm-liquid-aura"></div>
         <div class="wm-bottle-frame">
-          <img src="${b.img}" alt="${esc(b.brand)} - ${esc(b.name)}" loading="lazy">
+          <img src="${b.img}" alt="${esc(b.brand)} - ${esc(b.name)}" decoding="async">
         </div>
       </div>`;
   }).join('');
@@ -1090,7 +1129,7 @@ function esc(str) {
 }
 function safeImg(src) {
   const s = String(src || '').trim();
-  if (s.startsWith('data:image/') || s.startsWith('https://')) return s;
+  if (s.startsWith('data:image/') || s.startsWith('https://') || s.startsWith('images/') || s.startsWith('./images/')) return s;
   return '';
 }
 function safeCssColor(col) {
@@ -1276,6 +1315,8 @@ let toneChipList = [];
 let brandChipList = [];
 let quickBrandList = [];
 let viewMode = 'grid';
+let gridVisibleLimit = 24;
+let lastFilterSig = '';
 let cartIds = [];
 let pendingSingleImg = '';
 let labelerQueue = [];
@@ -1295,7 +1336,9 @@ async function initApp() {
     products = data.products || [];
   } else {
     try {
-      const res = await fetch('./products.json?v=' + Date.now(), { cache: 'no-store' });
+      const isAdmUrl = new URLSearchParams(window.location.search).get('yonetim') === '1';
+      const fetchUrl = isAdmUrl ? ('./products.json?v=' + Date.now()) : './products.json';
+      const res = await fetch(fetchUrl, isAdmUrl ? { cache: 'no-store' } : { cache: 'default' });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
       if (Array.isArray(data)) {
@@ -1677,7 +1720,7 @@ function cardHTML(p) {
     <div class="p-card flex flex-col justify-between group">
       <div>
         <div class="relative aspect-[3/4] bg-neutral-100 overflow-hidden cursor-pointer" onclick="openDetail(${p.id})">
-          <img src="${safeImg(p.img)}" alt="${esc(p.name)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+          <img src="${safeImg(p.img)}" alt="${esc(p.name)}" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
           <span class="absolute top-2 left-2 bg-white/90 text-black text-[9px] uppercase tracking-widest px-2 py-0.5 font-semibold">${esc(p.gender)}</span>
         </div>
         <div class="p-3 text-center">
@@ -1708,7 +1751,7 @@ function cardHTML(p) {
     <div class="p-card p-2.5 flex flex-col justify-between">
       <div>
         <div class="relative rounded-2xl overflow-hidden aspect-[4/4] mb-2 cursor-pointer" onclick="openDetail(${p.id})">
-          <img src="${safeImg(p.img)}" alt="${esc(p.name)}" loading="lazy" class="w-full h-full object-cover">
+          <img src="${safeImg(p.img)}" alt="${esc(p.name)}" decoding="async" class="w-full h-full object-cover">
           <span class="absolute top-2 left-2 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm" style="background:${theme.chip};color:${theme.accent}">${esc(p.tone)}</span>
         </div>
         <div class="flex items-center justify-between">
@@ -1738,7 +1781,7 @@ function cardHTML(p) {
           <span>${esc(p.ml)}</span>
         </div>
         <div class="relative rounded-lg overflow-hidden aspect-[4/4] mb-2 bg-slate-100 cursor-pointer" onclick="openDetail(${p.id})">
-          <img src="${safeImg(p.img)}" alt="${esc(p.name)}" loading="lazy" class="w-full h-full object-cover">
+          <img src="${safeImg(p.img)}" alt="${esc(p.name)}" decoding="async" class="w-full h-full object-cover">
           <span class="absolute bottom-1.5 right-1.5 text-[9px] font-bold px-2 py-0.5 rounded" style="background:${theme.chip};color:${theme.accent}">${esc(p.tone)}</span>
         </div>
         <p class="text-[10px] font-bold text-blue-600 uppercase">${esc(p.brand)}</p>
@@ -1759,7 +1802,7 @@ function cardHTML(p) {
   <div class="p-card p-2.5 flex flex-col justify-between">
     <div>
       <div class="relative rounded-xl overflow-hidden aspect-[4/5] mb-2 bg-black/10 cursor-pointer group" onclick="openDetail(${p.id})">
-        <img src="${safeImg(p.img)}" alt="${esc(p.name)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+        <img src="${safeImg(p.img)}" alt="${esc(p.name)}" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
         <span class="absolute top-1.5 left-1.5 bg-black/80 text-amber-200 text-[10px] font-bold px-2 py-0.5 rounded-md">${esc(p.brand)}</span>
         <span class="absolute bottom-1.5 left-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm" style="background:${theme.chip};color:${theme.accent}">${esc(p.tone)}</span>
       </div>
@@ -1798,8 +1841,19 @@ function render() {
     return;
   }
 
+  const sig = `${activeBrand}|${activeTone}|${activeGender}|${document.getElementById('search-input').value.trim()}|${viewMode}`;
+  if (sig !== lastFilterSig) { gridVisibleLimit = 24; lastFilterSig = sig; }
+
   if (viewMode === 'grid') {
-    area.innerHTML = `<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">${list.map(cardHTML).join('')}</div>`;
+    const shown = list.slice(0, gridVisibleLimit);
+    const remaining = list.length - shown.length;
+    const moreBtn = remaining > 0 ? `
+      <div class="mt-5 text-center">
+        <button type="button" onclick="loadMoreGrid()" class="accent-btn px-6 py-3 rounded-2xl text-xs sm:text-sm font-bold shadow-lg">
+          <i class="fa-solid fa-angles-down mr-1.5"></i>Daha Fazla Göster (${remaining} ürün kaldı)
+        </button>
+      </div>` : '';
+    area.innerHTML = `<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">${shown.map(cardHTML).join('')}</div>${moreBtn}`;
   } else if (viewMode === 'gender-board') {
     const genders = [
       { key: 'Kadın', title: '♀ Kadın Koleksiyonu', cls: 'border-rose-400/30 bg-rose-500/5', hcls: 'text-rose-400' },
@@ -1856,8 +1910,25 @@ function setViewMode(m) {
   });
   render();
 }
+function loadMoreGrid() {
+  gridVisibleLimit += 24;
+  render();
+}
 
 // --- DETAY MODALI ---
+function handleDetailBoxClick(e) {
+  e.stopPropagation();
+  if (e.target && e.target.closest('button, a, input, select, textarea')) return;
+  closeModal('detail-modal');
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    ['detail-modal','cart-modal','advisor-modal','settings-modal','labeler-modal','studio-modal'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el && !el.classList.contains('hidden')) closeModal(id);
+    });
+  }
+});
 function openDetail(id) {
   const p = products.find(x => x.id === id);
   if (!p) return;
@@ -1882,12 +1953,13 @@ function openDetail(id) {
     </div>`).join('') : '';
 
   box.innerHTML = `
-    <div class="p-4 text-white flex items-center justify-between" style="background:${theme.header}">
-      <div>
-        <span class="text-[11px] uppercase tracking-widest opacity-85">${esc(p.brand)} • ${esc(p.tone)} Koku Ailesi</span>
-        <h2 class="text-xl font-bold leading-tight">${esc(p.name)}</h2>
+    <div class="sticky top-0 z-10 p-3.5 sm:p-4 text-white flex items-center justify-between shadow-md" style="background:${theme.header}">
+      <div class="min-w-0 pr-2">
+        <span class="text-[10px] sm:text-[11px] uppercase tracking-widest opacity-85 block truncate">${esc(p.brand)} • ${esc(p.tone)} Koku Ailesi</span>
+        <h2 class="text-lg sm:text-xl font-bold leading-tight truncate">${esc(p.name)}</h2>
+        <span class="text-[10px] opacity-80 block mt-0.5"><i class="fa-solid fa-hand-pointer mr-1"></i>Kapatmak için pencereye tekrar dokunun</span>
       </div>
-      <button onclick="closeModal('detail-modal')" class="bg-white/20 hover:bg-white/30 w-8 h-8 rounded-full flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+      <button type="button" onclick="closeModal('detail-modal')" aria-label="Kapat" class="bg-white/25 hover:bg-white/40 w-9 h-9 rounded-full flex items-center justify-center shrink-0"><i class="fa-solid fa-xmark text-base"></i></button>
     </div>
     <div class="p-4 space-y-4">
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
