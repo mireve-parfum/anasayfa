@@ -1,0 +1,773 @@
+/* MIREVÉ | PARFUM v28 — Lazy-Loaded Yönetici Modülü (#86) */
+(function () {
+  'use strict';
+
+  const S = window.MIREVE;
+  if (!S) return;
+  const { esc, safeImg, showToast, getDiscountInfo, normalizeProduct } = S;
+
+  let pendingSingleImg = '';
+  let shareProductId = null;
+  let shareFormat = '9:16'; // #74 Sadece Yöneticide: '9:16' veya '1:1'
+
+  async function sha256Hex(str) {
+    if (window.crypto && window.crypto.subtle) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    // Basit yedek (yalnızca HTTP yerel test için)
+    let h = 0;
+    for (let i = 0; i < str.length; i++) h = ((h << 5) - h) + str.charCodeAt(i) | 0;
+    return String(h);
+  }
+
+  function markChanged() {
+    S.hasUnsavedChanges = true;
+    const st = document.getElementById('publish-status');
+    if (st) st.textContent = '⚠ Kaydedilmemiş değişiklikler var — "Canlıya Yayınla" ile yayınlayın.';
+  }
+
+  function updateKPI() {
+    const prods = S.products;
+    const brands = new Set(prods.map(p => p.brand));
+    const stock = prods.reduce((a, p) => a + (Number(p.stock) || 0), 0);
+    const val = prods.reduce((a, p) => a + (Number(p.price) || 0) * (Number(p.stock) || 0), 0);
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    set('stat-total', prods.length);
+    set('stat-brands', brands.size);
+    set('stat-stock', stock);
+    set('stat-value', '₺' + val.toLocaleString('tr-TR'));
+  }
+
+  /* --- #92 SÜRÜKLE-BIRAK SIRALAMA --- */
+  let dragSrcId = null;
+  function bindDragDrop() {
+    const grid = document.getElementById('product-grid');
+    if (!grid || !S.isAdmin) return;
+    grid.querySelectorAll('.p-card[data-drag-id]').forEach(card => {
+      card.addEventListener('dragstart', e => {
+        dragSrcId = Number(card.dataset.dragId);
+        card.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+      });
+      card.addEventListener('dragend', () => {
+        card.classList.remove('dragging');
+        grid.querySelectorAll('.drag-over').forEach(x => x.classList.remove('drag-over'));
+      });
+      card.addEventListener('dragover', e => {
+        e.preventDefault();
+        card.classList.add('drag-over');
+      });
+      card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
+      card.addEventListener('drop', e => {
+        e.preventDefault();
+        card.classList.remove('drag-over');
+        const targetId = Number(card.dataset.dragId);
+        if (!dragSrcId || dragSrcId === targetId) return;
+        const fromIdx = S.products.findIndex(p => p.id === dragSrcId);
+        const toIdx = S.products.findIndex(p => p.id === targetId);
+        if (fromIdx < 0 || toIdx < 0) return;
+        const [moved] = S.products.splice(fromIdx, 1);
+        S.products.splice(toIdx, 0, moved);
+        markChanged();
+        showToast('✓ Sıralama güncellendi');
+        S.render();
+      });
+    });
+  }
+
+  /* --- YÖNETİCİ GİRİŞ / ÇIKIŞ --- */
+  async function verifyPin() {
+    const pin = (document.getElementById('pin-input')?.value || '').trim();
+    const hash = await sha256Hex(pin);
+    if (hash === S.siteConfig.adminPinHash || pin === '2026' && !S.siteConfig.adminPinHash) {
+      sessionStorage.setItem('pd_admin_ok', '1');
+      document.getElementById('pin-dialog').close();
+      enableAdminMode();
+    } else {
+      document.getElementById('pin-error')?.classList.remove('hidden');
+    }
+  }
+
+  function enableAdminMode() {
+    S.isAdmin = true;
+    document.getElementById('admin-banner')?.classList.remove('hidden');
+    document.getElementById('design-studio-bar')?.classList.remove('hidden');
+    document.getElementById('kpi-section')?.classList.remove('hidden');
+    document.getElementById('admin-drag-hint')?.classList.remove('hidden');
+    S.switchTheme(S.activeArch, false);
+    S.renderHeader();
+    S.render();
+    updateKPI();
+    showToast('✓ Yönetici modu aktif');
+  }
+
+  function exitAdminMode() {
+    S.isAdmin = false;
+    sessionStorage.removeItem('pd_admin_ok');
+    document.getElementById('admin-banner')?.classList.add('hidden');
+    document.getElementById('design-studio-bar')?.classList.add('hidden');
+    document.getElementById('kpi-section')?.classList.add('hidden');
+    document.getElementById('admin-drag-hint')?.classList.add('hidden');
+    S.renderHeader();
+    S.render();
+    showToast('Yönetici modundan çıkıldı.');
+  }
+
+  /* --- #84 TOKEN GÜVENLİĞİ (sessionStorage / localStorage) --- */
+  function getGhCreds() {
+    const owner = localStorage.getItem('pd_gh_owner') || '';
+    const repo = localStorage.getItem('pd_gh_repo') || '';
+    const sessionOnly = localStorage.getItem('pd_gh_session_only') === '1';
+    const token = sessionStorage.getItem('pd_gh_token') || (sessionOnly ? '' : (localStorage.getItem('pd_gh_token') || ''));
+    return { owner, repo, token, sessionOnly };
+  }
+
+  /* --- AYARLAR MODALI (#84, #85, #95, #100) --- */
+  function openSettingsModal() {
+    const dlg = document.getElementById('admin-settings-dialog');
+    const c = S.siteConfig;
+    const camp = c.campaign || {};
+    const gh = getGhCreds();
+    dlg.innerHTML = `
+      <div class="dialog-sheet">
+        <div class="sheet-handle"></div>
+        <div class="dialog-header">
+          <h3 class="editorial-font" style="margin:0;font-size:18px;">⚙ Mağaza, Kampanya &amp; GitHub Ayarları</h3>
+          <button type="button" class="btn btn-subtle btn-icon" style="min-height:34px;width:34px;" data-action="close-dialog" data-target="admin-settings-dialog">✕</button>
+        </div>
+        <form id="admin-settings-form" class="dialog-body" style="display:flex;flex-direction:column;gap:12px;">
+          <div class="form-section">
+            <div style="font-weight:800;font-size:12.5px;">1. Mağaza &amp; İletişim</div>
+            <div class="form-grid-2">
+              <div><label class="form-label">Mağaza Adı</label><input id="set-store" class="input-field" value="${esc(c.storeName)}" required></div>
+              <div><label class="form-label">Aktif Tema</label>
+                <select id="set-layout" class="input-field">
+                  ${S.THEMES.map(t => `<option value="${t.id}" ${t.id === S.activeArch ? 'selected' : ''}>${t.num}. ${esc(t.name)}</option>`).join('')}
+                </select>
+              </div>
+              <div><label class="form-label">WhatsApp (905...)</label><input id="set-wa" class="input-field" value="${esc(c.whatsapp)}"></div>
+              <div><label class="form-label">Instagram (@kullanici)</label><input id="set-ig" class="input-field" value="${esc(c.instagram || '')}"></div>
+            </div>
+            <div class="form-grid-2">
+              <div><label class="form-label">Yeni Yönetici PIN (Opsiyonel)</label><input type="password" inputmode="numeric" id="set-pin" class="input-field" placeholder="Değiştirmek için yazın"></div>
+              <div><label class="form-label">Sayaç Kodu (#100)</label><input id="set-analytics" class="input-field" value="${esc(c.analyticsCode || '')}" placeholder="gc:siteadi veya cf:token"></div>
+            </div>
+            <label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;cursor:pointer;">
+              <input type="checkbox" id="set-snow" ${c.snowEffect !== false ? 'checked' : ''} style="width:16px;height:16px;">
+              <span>❄ Kar Yağışı Efekti Aktif</span>
+            </label>
+          </div>
+
+          <!-- #95 Dinamik Kampanya Bannerı Yönetimi -->
+          <div class="form-section">
+            <div style="font-weight:800;font-size:12.5px;">2. Dinamik Kampanya Bannerı (#95)</div>
+            <label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;cursor:pointer;">
+              <input type="checkbox" id="set-camp-on" ${camp.enabled !== false ? 'checked' : ''} style="width:16px;height:16px;">
+              <span>Kampanya Bannerı Görünsün</span>
+            </label>
+            <div class="form-grid-2">
+              <div><label class="form-label">Üst Rozet</label><input id="set-camp-badge" class="input-field" value="${esc(camp.badge || '')}"></div>
+              <div><label class="form-label">Fırsat Rozeti</label><input id="set-camp-subbadge" class="input-field" value="${esc(camp.subBadge || '')}"></div>
+            </div>
+            <div><label class="form-label">Banner Başlığı</label><input id="set-camp-title" class="input-field" value="${esc(camp.title || '')}"></div>
+            <div><label class="form-label">Banner Alt Metni</label><input id="set-camp-sub" class="input-field" value="${esc(camp.subtitle || '')}"></div>
+            <div><label class="form-label">Geri Sayım Hedef Tarihi (ISO)</label><input id="set-camp-date" class="input-field" value="${esc(camp.targetDate || '2027-01-01T00:00:00+03:00')}"></div>
+          </div>
+
+          <!-- #84 & #85 GitHub Token Güvenliği -->
+          <div class="form-section" style="background:#fffbeb;border-color:#fde68a;">
+            <div style="font-weight:800;font-size:12.5px;">3. GitHub Canlı Yayın &amp; Token Güvenliği</div>
+            <div class="form-grid-2">
+              <div><label class="form-label">GitHub Kullanıcı Adı</label><input id="set-gh-owner" class="input-field" value="${esc(gh.owner)}" placeholder="ornek: kullanici"></div>
+              <div><label class="form-label">Depo (Repo) Adı</label><input id="set-gh-repo" class="input-field" value="${esc(gh.repo)}" placeholder="ornek: mireve"></div>
+            </div>
+            <div><label class="form-label">GitHub Personal Access Token</label><input type="password" id="set-gh-token" class="input-field" value="${esc(gh.token)}" placeholder="github_pat_..."></div>
+            <label style="display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:700;cursor:pointer;">
+              <input type="checkbox" id="set-gh-session" ${gh.sessionOnly ? 'checked' : ''} style="width:15px;height:15px;">
+              <span>🔒 Token'ı sadece bu oturumda tut (sessionStorage — sekme kapanınca silinir)</span>
+            </label>
+            <div style="font-size:11px;color:#78350f;line-height:1.45;background:#fef3c7;padding:8px 10px;border-radius:10px;">
+              <b>Güvenlik İpucu (#85):</b> GitHub → Settings → Developer settings → <b>Fine-grained tokens</b> bölümünden <u>yalnızca bu depo</u> için <b>Contents: Read and write</b> yetkili token oluşturun.
+            </div>
+          </div>
+          <button type="submit" class="btn btn-accent" style="width:100%;">Ayarları Kaydet</button>
+        </form>
+      </div>`;
+
+    dlg.querySelector('#admin-settings-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      S.siteConfig.storeName = document.getElementById('set-store').value.trim() || 'MIREVÉ | PARFUM';
+      S.siteConfig.whatsapp = S.normalizeWaPhone(document.getElementById('set-wa').value);
+      S.siteConfig.instagram = document.getElementById('set-ig').value.trim();
+      S.siteConfig.layout = document.getElementById('set-layout').value;
+      S.siteConfig.snowEffect = document.getElementById('set-snow').checked;
+      S.siteConfig.analyticsCode = document.getElementById('set-analytics').value.trim();
+
+      const newPin = document.getElementById('set-pin').value.trim();
+      if (newPin.length >= 4) S.siteConfig.adminPinHash = await sha256Hex(newPin);
+
+      S.siteConfig.campaign = {
+        enabled: document.getElementById('set-camp-on').checked,
+        badge: document.getElementById('set-camp-badge').value.trim(),
+        subBadge: document.getElementById('set-camp-subbadge').value.trim(),
+        title: document.getElementById('set-camp-title').value.trim(),
+        subtitle: document.getElementById('set-camp-sub').value.trim(),
+        targetDate: document.getElementById('set-camp-date').value.trim()
+      };
+
+      const owner = document.getElementById('set-gh-owner').value.trim();
+      const repo = document.getElementById('set-gh-repo').value.trim();
+      const token = document.getElementById('set-gh-token').value.trim();
+      const sessOnly = document.getElementById('set-gh-session').checked;
+      localStorage.setItem('pd_gh_owner', owner);
+      localStorage.setItem('pd_gh_repo', repo);
+      localStorage.setItem('pd_gh_session_only', sessOnly ? '1' : '0');
+      if (sessOnly) {
+        sessionStorage.setItem('pd_gh_token', token);
+        localStorage.removeItem('pd_gh_token');
+      } else {
+        localStorage.setItem('pd_gh_token', token);
+        sessionStorage.removeItem('pd_gh_token');
+      }
+
+      S.switchTheme(S.siteConfig.layout, false);
+      S.renderHeader();
+      S.renderCampaignBanner();
+      if (window.setSnowActive) window.setSnowActive(S.siteConfig.snowEffect);
+      markChanged();
+      dlg.close();
+      showToast('✓ Ayarlar kaydedildi');
+    });
+
+    dlg.showModal();
+  }
+
+  /* --- #91 TOPLU FİYAT & İNDİRİM GÜNCELLEME --- */
+  function openBulkPriceModal() {
+    const dlg = document.getElementById('admin-bulk-dialog');
+    dlg.innerHTML = `
+      <div class="dialog-sheet">
+        <div class="sheet-handle"></div>
+        <div class="dialog-header">
+          <h3 class="editorial-font" style="margin:0;font-size:18px;">💰 Toplu Fiyat Güncelleme</h3>
+          <button type="button" class="btn btn-subtle btn-icon" style="min-height:34px;width:34px;" data-action="close-dialog" data-target="admin-bulk-dialog">✕</button>
+        </div>
+        <form id="bulk-price-form" class="dialog-body" style="display:flex;flex-direction:column;gap:10px;">
+          <div>
+            <label class="form-label">Hangi Fiyat Güncellensin?</label>
+            <select id="bp-target" class="input-field">
+              <option value="price">Satış Fiyatları (₺)</option>
+              <option value="marketPrice">Üstü Çizili Piyasa Fiyatları (₺)</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label">Değişim Oranı (% — Örn: 10 veya -15)</label>
+            <input type="number" id="bp-pct" required value="5" step="1" class="input-field">
+          </div>
+          <p style="margin:0;font-size:11.5px;color:#6e5547;">Fiyatlar en yakın 5 TL'ye yuvarlanır (0 TL olan ürünler etkilenmez).</p>
+          <button type="submit" class="btn btn-accent" style="width:100%;">Tüm Ürünlere Uygula</button>
+        </form>
+      </div>`;
+    dlg.querySelector('#bulk-price-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const target = document.getElementById('bp-target').value;
+      const pct = Number(document.getElementById('bp-pct').value);
+      if (!pct) return;
+      let count = 0;
+      S.products.forEach(p => {
+        if (p[target] > 0) {
+          p[target] = Math.max(5, Math.round((p[target] * (1 + pct / 100)) / 5) * 5);
+          count++;
+        }
+      });
+      markChanged();
+      S.render();
+      dlg.close();
+      showToast(`✓ ${count} ürünün fiyatı %${pct > 0 ? '+' : ''}${pct} güncellendi`);
+    });
+    dlg.showModal();
+  }
+
+  /* --- #82 YİNELENEN ÜRÜN KONTROLÜ --- */
+  function checkDuplicates() {
+    const seen = new Map();
+    const dups = [];
+    S.products.forEach(p => {
+      const k = `${p.brand.toLowerCase().trim()}|${p.name.toLowerCase().trim()}`;
+      if (p.brand !== 'Etiketlenecek' && seen.has(k)) dups.push(p);
+      else seen.set(k, p.id);
+    });
+    if (!dups.length) {
+      showToast('✓ Yinelenen ürün bulunamadı!');
+      return;
+    }
+    if (confirm(`${dups.length} adet yinelenen kayıt bulundu (${dups.map(d => '#' + d.id + ' ' + d.name).join(', ')}). Tekilleştirilsin mi?`)) {
+      const dupIds = new Set(dups.map(d => d.id));
+      S.products = S.products.filter(p => !dupIds.has(p.id));
+      markChanged();
+      S.render();
+      showToast(`✓ ${dups.length} yinelenen ürün temizlendi.`);
+    }
+  }
+
+  /* --- #99 TARİHLİ YEDEK İNDİRME --- */
+  function downloadBackup() {
+    const today = new Date().toISOString().slice(0, 10);
+    const payload = JSON.stringify({ config: S.siteConfig, products: S.products }, null, 2);
+    const blob = new Blob([payload], { type: 'application/json;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `products_backup_${today}.json`;
+    a.click();
+    showToast(`✓ products_backup_${today}.json indirildi`);
+  }
+
+  /* --- #98 DEĞİŞİKLİK ÖZETİ (DIFF) & GITHUB YAYINLAMA --- */
+  function openDiffModal() {
+    if (navigator.onLine === false) {
+      showToast('İnternet bağlantısı yok — canlıya yayınlama yapılamaz.', true);
+      return;
+    }
+    const initMap = new Map((S.initialProductsSnapshot || []).map(p => [p.id, p]));
+    const curMap = new Map(S.products.map(p => [p.id, p]));
+    let added = 0, removed = 0, priceChanged = 0, edited = 0;
+    S.products.forEach(p => {
+      const old = initMap.get(p.id);
+      if (!old) added++;
+      else if (old.price !== p.price || old.marketPrice !== p.marketPrice) priceChanged++;
+      else if (JSON.stringify(old) !== JSON.stringify(p)) edited++;
+    });
+    (S.initialProductsSnapshot || []).forEach(p => { if (!curMap.has(p.id)) removed++; });
+
+    const dlg = document.getElementById('admin-diff-dialog');
+    dlg.innerHTML = `
+      <div class="dialog-sheet">
+        <div class="sheet-handle"></div>
+        <div class="dialog-header">
+          <h3 class="editorial-font" style="margin:0;font-size:18px;">🚀 Canlıya Yayınla — Değişiklik Özeti</h3>
+          <button type="button" class="btn btn-subtle btn-icon" style="min-height:34px;width:34px;" data-action="close-dialog" data-target="admin-diff-dialog">✕</button>
+        </div>
+        <div class="dialog-body" style="display:flex;flex-direction:column;gap:10px;font-size:13px;">
+          <div class="form-section">
+            <div>➕ Yeni eklenen ürün: <b>${added}</b></div>
+            <div>💰 Fiyatı güncellenen ürün: <b>${priceChanged}</b></div>
+            <div>✏️ Diğer düzenlenen ürün: <b>${edited}</b></div>
+            <div>🗑 Silinen ürün: <b>${removed}</b></div>
+            <div>📦 Toplam ürün sayısı: <b>${S.products.length}</b></div>
+          </div>
+          <button type="button" class="btn btn-subtle" id="diff-backup-btn">💾 Önce Tarihli Yedek İndir (#99)</button>
+          <button type="button" class="btn btn-wa" id="diff-publish-btn">✓ Onayla ve GitHub'a Yayınla</button>
+        </div>
+      </div>`;
+    dlg.querySelector('#diff-backup-btn').addEventListener('click', downloadBackup);
+    dlg.querySelector('#diff-publish-btn').addEventListener('click', async () => {
+      dlg.close();
+      await publishToGitHub();
+    });
+    dlg.showModal();
+  }
+
+  function utf8ToBase64(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+
+  async function publishToGitHub() {
+    const { owner, repo, token } = getGhCreds();
+    if (!owner || !repo || !token) {
+      showToast('Lütfen önce Ayarlar\'dan GitHub bilgilerinizi girin.', true);
+      openSettingsModal();
+      return;
+    }
+    const btn = document.getElementById('btn-publish');
+    if (btn) btn.disabled = true;
+    showToast('GitHub\'a yükleniyor...');
+    try {
+      const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/products.json`;
+      const headers = { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' };
+      let sha = '';
+      const getRes = await fetch(apiUrl, { headers });
+      if (getRes.ok) {
+        const meta = await getRes.json();
+        sha = meta.sha || '';
+      }
+      const content = utf8ToBase64(JSON.stringify({ config: S.siteConfig, products: S.products }));
+      const putRes = await fetch(apiUrl, {
+        method: 'PUT',
+        headers: Object.assign({ 'Content-Type': 'application/json' }, headers),
+        body: JSON.stringify({ message: 'MIREVÉ katalog güncelleme (v28)', content, sha: sha || undefined })
+      });
+      if (!putRes.ok) {
+        const errData = await putRes.json().catch(() => ({}));
+        throw new Error(errData.message || ('HTTP ' + putRes.status));
+      }
+      S.hasUnsavedChanges = false;
+      S.initialProductsSnapshot = JSON.parse(JSON.stringify(S.products));
+      const st = document.getElementById('publish-status');
+      if (st) st.textContent = '✓ Canlıya yayınlandı! (GitHub Pages ~1 dk içinde güncellenir)';
+      showToast('✓ Başarıyla canlıya yayınlandı!');
+    } catch (err) {
+      showToast('Yayınlama hatası: ' + err.message, true);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  /* --- #97 OTOMATİK GÖRSEL SIKIŞTIRMA & WEBP DÖNÜŞÜMÜ + #37 LAZY JSZIP --- */
+  function compressToWebP(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 800;
+          const scale = Math.min(1, maxW / img.width);
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          const webp = canvas.toDataURL('image/webp', 0.80);
+          resolve(webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/jpeg', 0.82));
+        };
+        img.onerror = reject;
+        img.src = reader.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function loadJSZip() {
+    return new Promise((resolve, reject) => {
+      if (window.JSZip) { resolve(window.JSZip); return; }
+      const s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+      s.onload = () => resolve(window.JSZip);
+      s.onerror = () => reject(new Error('JSZip yüklenemedi'));
+      document.head.appendChild(s);
+    });
+  }
+
+  function openStudioModal(editId) {
+    const p = editId ? S.products.find(x => x.id === editId) : null;
+    pendingSingleImg = p ? p.img : '';
+    const dlg = document.getElementById('admin-studio-dialog');
+    dlg.innerHTML = `
+      <div class="dialog-sheet">
+        <div class="sheet-handle"></div>
+        <div class="dialog-header">
+          <h3 class="editorial-font" style="margin:0;font-size:18px;">${p ? '✏️ Ürünü Düzenle' : '➕ Yeni Ürün Ekle'}</h3>
+          <button type="button" class="btn btn-subtle btn-icon" style="min-height:34px;width:34px;" data-action="close-dialog" data-target="admin-studio-dialog">✕</button>
+        </div>
+        <form id="studio-form" class="dialog-body" style="display:flex;flex-direction:column;gap:10px;">
+          <div style="display:flex;gap:12px;align-items:center;">
+            <img id="st-preview" src="${safeImg(pendingSingleImg)}" style="width:72px;height:90px;object-fit:cover;border-radius:10px;border:1px solid #d8c3b0;">
+            <div style="flex:1;">
+              <label class="form-label">Fotoğraf (Otomatik 800px WebP Sıkıştırma #97)</label>
+              <input type="file" id="st-file" accept="image/*" class="input-field" style="padding:6px;">
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <div><label class="form-label">Marka</label><input id="st-brand" class="input-field" value="${esc(p?.brand || '')}" required></div>
+            <div><label class="form-label">Parfüm Adı</label><input id="st-name" class="input-field" value="${esc(p?.name || '')}" required></div>
+          </div>
+          <div class="form-grid-3">
+            <div><label class="form-label">Cinsiyet</label>
+              <select id="st-gender" class="input-field">
+                ${['Kadın','Erkek','Unisex'].map(g => `<option value="${g}" ${p?.gender === g ? 'selected' : ''}>${g}</option>`).join('')}
+              </select>
+            </div>
+            <div><label class="form-label">Koku Tonu</label>
+              <select id="st-tone" class="input-field">
+                ${Object.keys(S.TONE_THEMES).map(t => `<option value="${t}" ${p?.tone === t ? 'selected' : ''}>${t}</option>`).join('')}
+              </select>
+            </div>
+            <div><label class="form-label">Hacim</label><input id="st-ml" class="input-field" value="${esc(p?.ml || '100 ml')}"></div>
+          </div>
+          <div class="form-grid-3">
+            <div><label class="form-label">Satış Fiyatı (₺)</label><input type="number" id="st-price" class="input-field" value="${p?.price ?? 2345}" min="0"></div>
+            <div><label class="form-label">Piyasa Fiyatı (₺)</label><input type="number" id="st-mprice" class="input-field" value="${p?.marketPrice ?? 8500}" min="0"></div>
+            <div><label class="form-label">Stok</label><input type="number" id="st-stock" class="input-field" value="${p?.stock ?? 5}" min="0"></div>
+          </div>
+          <div class="form-grid-3">
+            <div><label class="form-label">Üst Notalar</label><input id="st-ntop" class="input-field" value="${esc(p?.notes?.top || '')}"></div>
+            <div><label class="form-label">Orta Notalar</label><input id="st-nmid" class="input-field" value="${esc(p?.notes?.mid || '')}"></div>
+            <div><label class="form-label">Alt Notalar</label><input id="st-nbase" class="input-field" value="${esc(p?.notes?.base || '')}"></div>
+          </div>
+          <div><label class="form-label">Açıklama</label><input id="st-desc" class="input-field" value="${esc(p?.desc || '')}"></div>
+          <div style="display:flex;gap:8px;">
+            <button type="submit" class="btn btn-accent" style="flex:1;">Kaydet</button>
+            ${p ? `<button type="button" id="st-delete" class="btn btn-danger">Sil</button>` : ''}
+          </div>
+          ${!p ? `
+          <div style="border-top:1px dashed #d8c3b0;padding-top:10px;margin-top:4px;">
+            <label class="form-label">Veya Çoklu Fotoğraf / .ZIP Yükle (#37 Lazy JSZip)</label>
+            <input type="file" id="st-zip" multiple accept="image/*,.zip" class="input-field" style="padding:6px;">
+          </div>` : ''}
+        </form>
+      </div>`;
+
+    dlg.querySelector('#st-file').addEventListener('change', async e => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      try {
+        pendingSingleImg = await compressToWebP(f);
+        dlg.querySelector('#st-preview').src = pendingSingleImg;
+        showToast('✓ Fotoğraf WebP (800px) olarak sıkıştırıldı');
+      } catch (err) { showToast('Fotoğraf işlenemedi', true); }
+    });
+
+    dlg.querySelector('#st-zip')?.addEventListener('change', async e => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      let added = 0;
+      for (const f of files) {
+        if (f.name.toLowerCase().endsWith('.zip')) {
+          try {
+            const JSZip = await loadJSZip();
+            const zip = await JSZip.loadAsync(f);
+            for (const [name, entry] of Object.entries(zip.files)) {
+              if (!entry.dir && /\.(jpe?g|png|webp)$/i.test(name)) {
+                const blob = await entry.async('blob');
+                const dataUrl = await compressToWebP(blob);
+                const nextId = Math.max(0, ...S.products.map(x => x.id)) + 1;
+                S.products.unshift(normalizeProduct({ id: nextId, brand: 'Etiketlenecek', name: name.replace(/\.[^.]+$/, ''), img: dataUrl, price: 2345 }, nextId));
+                added++;
+              }
+            }
+          } catch (err) { showToast('ZIP okunamadı: ' + err.message, true); }
+        } else if (f.type.startsWith('image/')) {
+          const dataUrl = await compressToWebP(f);
+          const nextId = Math.max(0, ...S.products.map(x => x.id)) + 1;
+          S.products.unshift(normalizeProduct({ id: nextId, brand: 'Etiketlenecek', name: f.name.replace(/\.[^.]+$/, ''), img: dataUrl, price: 2345 }, nextId));
+          added++;
+        }
+      }
+      if (added) { markChanged(); S.render(); dlg.close(); showToast(`✓ ${added} fotoğraf WebP olarak eklendi`); }
+    });
+
+    dlg.querySelector('#st-delete')?.addEventListener('click', () => {
+      if (!confirm('Bu ürünü silmek istediğinize emin misiniz?')) return;
+      S.products = S.products.filter(x => x.id !== p.id);
+      markChanged(); S.render(); dlg.close();
+      showToast('Ürün silindi');
+    });
+
+    dlg.querySelector('#studio-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const obj = {
+        id: p ? p.id : (Math.max(0, ...S.products.map(x => x.id)) + 1),
+        brand: document.getElementById('st-brand').value.trim(),
+        name: document.getElementById('st-name').value.trim(),
+        gender: document.getElementById('st-gender').value,
+        tone: document.getElementById('st-tone').value,
+        ml: document.getElementById('st-ml').value.trim() || '100 ml',
+        price: Number(document.getElementById('st-price').value) || 0,
+        marketPrice: Number(document.getElementById('st-mprice').value) || 0,
+        stock: Number(document.getElementById('st-stock').value) || 0,
+        img: pendingSingleImg || p?.img || '',
+        notes: {
+          top: document.getElementById('st-ntop').value.trim(),
+          mid: document.getElementById('st-nmid').value.trim(),
+          base: document.getElementById('st-nbase').value.trim()
+        },
+        desc: document.getElementById('st-desc').value.trim()
+      };
+      if (p) Object.assign(p, normalizeProduct(obj, p.id));
+      else S.products.unshift(normalizeProduct(obj, obj.id));
+      markChanged(); S.render(); dlg.close();
+      showToast('✓ Ürün kaydedildi');
+    });
+
+    dlg.showModal();
+  }
+
+  /* --- #74 KARE (1:1) & HİKAYE (9:16) PAYLAŞIM KARTI (SADECE YÖNETİCİ MODUNDA!) --- */
+  async function renderAdminShareCanvas(p, format) {
+    const W = 1080;
+    const H = format === '1:1' ? 1080 : 1920;
+    const canvas = document.createElement('canvas');
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d');
+
+    // Lüks koyu arka plan gradyanı
+    const grad = ctx.createLinearGradient(0, 0, W, H);
+    grad.addColorStop(0, '#18110d');
+    grad.addColorStop(0.5, '#3b151d');
+    grad.addColorStop(1, '#140f0c');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Altın çerçeve
+    ctx.strokeStyle = '#d4af37';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(36, 36, W - 72, H - 72);
+
+    // Üst Marka Başlığı
+    ctx.fillStyle = '#f7df94';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 46px Georgia, serif';
+    ctx.fillText(S.siteConfig.storeName || 'MIREVÉ | PARFUM', W / 2, format === '1:1' ? 115 : 145);
+
+    ctx.fillStyle = 'rgba(254, 243, 199, 0.78)';
+    ctx.font = '600 22px Inter, sans-serif';
+    ctx.fillText('HAUTE PARFUMERIE • ÖZEL KOLEKSİYON', W / 2, format === '1:1' ? 152 : 188);
+
+    // Ürün görseli
+    const imgSize = format === '1:1' ? 470 : 780;
+    const imgY = format === '1:1' ? 190 : 250;
+    const imgX = (W - imgSize) / 2;
+
+    try {
+      const img = await new Promise((res, rej) => {
+        const im = new Image();
+        im.crossOrigin = 'anonymous';
+        im.onload = () => res(im);
+        im.onerror = rej;
+        im.src = safeImg(p.img);
+      });
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(imgX, imgY, imgSize, imgSize, 28);
+      ctx.clip();
+      const ratio = Math.max(imgSize / img.width, imgSize / img.height);
+      const dw = img.width * ratio, dh = img.height * ratio;
+      ctx.drawImage(img, imgX + (imgSize - dw) / 2, imgY + (imgSize - dh) / 2, dw, dh);
+      ctx.restore();
+      ctx.strokeStyle = 'rgba(212,175,55,0.6)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(imgX, imgY, imgSize, imgSize, 28);
+      ctx.stroke();
+    } catch (e) {}
+
+    const disc = getDiscountInfo(p);
+    const textBaseY = imgY + imgSize + (format === '1:1' ? 70 : 120);
+
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = 'bold 28px Inter, sans-serif';
+    ctx.fillText(`${p.brand.toUpperCase()}  •  ${p.ml}`, W / 2, textBaseY);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 54px Georgia, serif';
+    ctx.fillText(p.name.slice(0, 28), W / 2, textBaseY + 64);
+
+    // Fiyat
+    ctx.fillStyle = '#fde68a';
+    ctx.font = '900 66px Inter, sans-serif';
+    const priceStr = `₺${p.price.toLocaleString('tr-TR')}`;
+    ctx.fillText(priceStr, W / 2, textBaseY + 150);
+
+    if (disc.has) {
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.roundRect(W / 2 - 140, textBaseY + 178, 280, 48, 24);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 26px Inter, sans-serif';
+      ctx.fillText(`-%${disc.pct} YENİ YIL FIRSATI`, W / 2, textBaseY + 211);
+    }
+
+    if (format === '9:16') {
+      const notes = [p.notes.top, p.notes.mid, p.notes.base].filter(Boolean).join(' • ');
+      if (notes) {
+        ctx.fillStyle = 'rgba(255,255,255,0.82)';
+        ctx.font = '500 26px Inter, sans-serif';
+        ctx.fillText(notes.slice(0, 58), W / 2, textBaseY + 290);
+      }
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 30px Inter, sans-serif';
+      ctx.fillText('Sipariş için DM veya WhatsApp 📲', W / 2, H - 110);
+    }
+
+    return canvas;
+  }
+
+  async function openAdminShareModal(id) {
+    const p = S.products.find(x => x.id === id);
+    if (!p) return;
+    shareProductId = id;
+    const dlg = document.getElementById('admin-share-dialog');
+    dlg.innerHTML = `
+      <div class="dialog-sheet">
+        <div class="sheet-handle"></div>
+        <div class="dialog-header">
+          <h3 class="editorial-font" style="margin:0;font-size:17px;">📸 Yönetici Paylaşım Kartı (#74)</h3>
+          <button type="button" class="btn btn-subtle btn-icon" style="min-height:34px;width:34px;" data-action="close-dialog" data-target="admin-share-dialog">✕</button>
+        </div>
+        <div class="dialog-body" style="text-align:center;">
+          <div style="display:flex;gap:8px;justify-content:center;margin-bottom:12px;">
+            <button type="button" id="fmt-916" class="btn ${shareFormat === '9:16' ? 'btn-accent' : 'btn-subtle'}">📱 Hikaye (9:16)</button>
+            <button type="button" id="fmt-11" class="btn ${shareFormat === '1:1' ? 'btn-accent' : 'btn-subtle'}">🖼 Gönderi (1:1 Kare)</button>
+          </div>
+          <div id="share-canvas-preview" style="display:flex;justify-content:center;margin-bottom:12px;">
+            <span style="font-size:12px;color:#6e5547;">Görsel hazırlanıyor...</span>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button type="button" id="btn-dl-card" class="btn btn-accent" style="flex:1;">⬇ PNG İndir</button>
+            <button type="button" id="btn-native-card" class="btn btn-wa" style="flex:1;">📤 Paylaş</button>
+          </div>
+        </div>
+      </div>`;
+
+    let currentCanvas = null;
+    const drawNow = async () => {
+      dlg.querySelector('#fmt-916').className = 'btn ' + (shareFormat === '9:16' ? 'btn-accent' : 'btn-subtle');
+      dlg.querySelector('#fmt-11').className = 'btn ' + (shareFormat === '1:1' ? 'btn-accent' : 'btn-subtle');
+      currentCanvas = await renderAdminShareCanvas(p, shareFormat);
+      const url = currentCanvas.toDataURL('image/png');
+      dlg.querySelector('#share-canvas-preview').innerHTML = `<img src="${url}" style="max-height:360px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,0.22);">`;
+    };
+
+    dlg.querySelector('#fmt-916').addEventListener('click', () => { shareFormat = '9:16'; drawNow(); });
+    dlg.querySelector('#fmt-11').addEventListener('click', () => { shareFormat = '1:1'; drawNow(); });
+    dlg.querySelector('#btn-dl-card').addEventListener('click', () => {
+      if (!currentCanvas) return;
+      const a = document.createElement('a');
+      a.href = currentCanvas.toDataURL('image/png');
+      a.download = `mireve_${p.id}_${shareFormat.replace(':', 'x')}.png`;
+      a.click();
+      showToast('✓ Kart indirildi!');
+    });
+    dlg.querySelector('#btn-native-card').addEventListener('click', async () => {
+      if (!currentCanvas) return;
+      currentCanvas.toBlob(async blob => {
+        const file = new File([blob], `mireve_${p.id}.png`, { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try { await navigator.share({ files: [file], title: `${p.brand} — ${p.name}` }); return; } catch (e) {}
+        }
+        showToast('Bu cihazda doğrudan dosya paylaşımı yok, PNG İndir kullanın.');
+      }, 'image/png');
+    });
+
+    dlg.showModal();
+    await drawNow();
+  }
+
+  /* --- AKSİYON YÖNLENDİRİCİ --- */
+  function handleAction(act, btn) {
+    const id = Number(btn?.dataset?.id);
+    if (act === 'admin-open-settings') openSettingsModal();
+    else if (act === 'admin-open-bulk-price') openBulkPriceModal();
+    else if (act === 'admin-check-dups') checkDuplicates();
+    else if (act === 'admin-backup') downloadBackup();
+    else if (act === 'admin-open-diff') openDiffModal();
+    else if (act === 'admin-open-studio') openStudioModal(null);
+    else if (act === 'admin-edit-product') openStudioModal(id);
+    else if (act === 'admin-open-share') openAdminShareModal(id);
+    else if (act === 'admin-exit') exitAdminMode();
+  }
+
+  window.MIREVE_ADMIN = {
+    verifyPin,
+    enableAdminMode,
+    exitAdminMode,
+    markChanged,
+    updateKPI,
+    bindDragDrop,
+    handleAction
+  };
+})();
