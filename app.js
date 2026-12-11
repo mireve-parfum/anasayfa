@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  const APP_VER = '31';
+  const APP_VER = '32';
   const DEFAULT_WA_PHONE = '905374709906';
 
   /* #36 Inline SVG İkon Seti (FontAwesome CDN kaldırıldı) */
@@ -412,25 +412,19 @@
     if (hdr) {
       hdr.innerHTML = `
         <div class="container header-inner">
-          <div class="header-top-row">
-            <span class="header-counter-pill" id="header-catalog-counter">Katalog: <strong>${catalogCount}</strong> parfüm</span>
-            <span class="header-counter-pill" id="header-selection-counter">Sepet: <strong>${totalQty}</strong></span>
+          <div class="brand-lockup">
+            <div class="brand-mark">M</div>
+            <div style="min-width:0;">
+              <h1 class="brand-title">${store}</h1>
+              <p class="brand-sub">Özel Butik Parfüm Kataloğu</p>
+            </div>
           </div>
-          <div class="header-main-row">
-            <div class="brand-lockup">
-              <div class="brand-mark">M</div>
-              <div style="min-width:0;">
-                <h1 class="brand-title">${store}</h1>
-                <p class="brand-sub">Özel Butik Parfüm Kataloğu</p>
-              </div>
-            </div>
-            <div class="header-actions">
-              <button type="button" id="sticky-mini-search" class="btn btn-subtle btn-icon" data-action="focus-search" title="Hızlı Ara">${SVG.search}</button>
-              ${adminBtns}
-              <button type="button" class="btn btn-subtle" data-action="open-advisor" title="Koku Danışmanı">${SVG.wand}<span class="hide-sm">Koku Bulucu</span></button>
-              <a href="${buildWhatsAppUrl('Merhaba, MIREVÉ | PARFUM kataloğunuzdan sipariş vermek istiyorum.')}" target="_blank" rel="noopener noreferrer" class="btn btn-wa" title="WhatsApp">${SVG.wa}<span class="hide-sm">WhatsApp</span></a>
-              <button type="button" class="btn btn-accent" data-action="open-cart" title="Sepet">${SVG.bag}<span id="header-cart-count">${totalQty}</span></button>
-            </div>
+          <div class="header-actions">
+            <button type="button" id="sticky-mini-search" class="btn btn-subtle btn-icon" data-action="focus-search" title="Hızlı Ara">${SVG.search}</button>
+            ${adminBtns}
+            <button type="button" class="btn btn-subtle" data-action="open-advisor" title="Koku Danışmanı">${SVG.wand}<span class="hide-sm">Koku Bulucu</span></button>
+            <a href="${buildWhatsAppUrl('Merhaba, MIREVÉ | PARFUM kataloğunuzdan sipariş vermek istiyorum.')}" target="_blank" rel="noopener noreferrer" class="btn btn-wa" title="WhatsApp">${SVG.wa}<span class="hide-sm">WhatsApp</span></a>
+            <button type="button" class="btn btn-accent" data-action="open-cart" title="Sepet">${SVG.bag}<span id="header-cart-count">${totalQty}</span></button>
           </div>
         </div>`;
     }
