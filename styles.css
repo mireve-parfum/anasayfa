@@ -690,23 +690,37 @@ footer.site-footer {
 .qty-ctrl { display: inline-flex; align-items: center; gap: 6px; background: #fff; border: 1px solid #d8c3b0; border-radius: 10px; padding: 2px 6px; }
 .qty-btn { border: none; background: transparent; font-weight: 800; font-size: 14px; width: 24px; height: 24px; color: #261a14; }
 .svg-ic { width: 15px; height: 15px; display: inline-block; vertical-align: middle; flex-shrink: 0; }
-/* Büyük Ürün Detay Görseli (Mobil & Masaüstü) */
+/* Büyük Ürün Detay Görseli (Mobil & Masaüstü — Kalıcılık satırı ilk ekranda görünür) */
 .detail-hero {
-  display: flex; flex-direction: column; align-items: center; gap: 12px;
-  margin-bottom: 16px;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  margin-bottom: 14px;
 }
 .detail-hero-media {
   width: 100%; max-width: 340px; border-radius: 18px; overflow: hidden;
   border: 1px solid rgba(0, 0, 0, 0.08); background: #fff;
   box-shadow: 0 10px 26px rgba(38, 26, 20, 0.10);
 }
-@media (min-width: 640px) {
-  .detail-hero-media { max-width: 400px; }
-}
 .detail-hero-img {
-  width: 100%; aspect-ratio: 4 / 5; object-fit: cover; display: block;
+  width: 100%; aspect-ratio: 1 / 1; max-height: 44dvh; object-fit: cover; display: block;
 }
-.detail-hero-info { width: 100%; }
+@media (min-width: 640px) {
+  .detail-hero-media { max-width: 380px; }
+  .detail-hero-img { aspect-ratio: 4 / 5; max-height: 46dvh; }
+}
+.detail-hero-info { width: 100%; text-align: center; }
+.detail-badges-row {
+  display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; margin-bottom: 4px;
+}
 .detail-price-row {
-  display: flex; align-items: baseline; justify-content: center; gap: 10px; margin: 6px 0;
+  display: flex; align-items: baseline; justify-content: center; gap: 10px; margin: 2px 0 4px;
+}
+.detail-perf-row {
+  display: flex; flex-wrap: wrap; gap: 6px 12px; justify-content: center;
+  font-size: 11.5px; color: #5c4334; margin-top: 2px;
+  background: rgba(255, 255, 255, 0.72); border: 1px solid rgba(0, 0, 0, 0.07);
+  border-radius: 10px; padding: 5px 10px;
+}
+.detail-perf-row strong { color: #261a14; font-weight: 800; }
+.detail-desc {
+  margin: 8px 0 0; font-size: 12.5px; color: #4a3529; line-height: 1.45; text-align: center;
 }

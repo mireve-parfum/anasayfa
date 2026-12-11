@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  const APP_VER = '32';
+  const APP_VER = '33';
   const DEFAULT_WA_PHONE = '905374709906';
 
   /* #36 Inline SVG İkon Seti (FontAwesome CDN kaldırıldı) */
@@ -195,8 +195,8 @@
     p.accords = Array.isArray(p.accords) ? p.accords : [];
     p.seasons = Object.assign({ spring: 50, summer: 50, fall: 50, winter: 50 }, p.seasons || {});
     p.dayNight = Object.assign({ day: 50, night: 50 }, p.dayNight || {});
-    p.longevity = Number(p.longevity) || 80;
-    p.sillage = Number(p.sillage) || 75;
+    p.longevity = (p.longevity !== undefined && p.longevity !== null && String(p.longevity).trim() !== '') ? p.longevity : 'Yüksek';
+    p.sillage = (p.sillage !== undefined && p.sillage !== null && String(p.sillage).trim() !== '') ? p.sillage : 'Orta-Güçlü';
     p.desc = String(p.desc || '');
     return p;
   }
@@ -814,20 +814,20 @@
               <img class="detail-hero-img" src="${safeImg(p.img)}" alt="${esc(p.name)}">
             </div>
             <div class="detail-hero-info">
-              <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin-bottom:8px;">
+              <div class="detail-badges-row">
                 <span class="badge-pill" style="background:${th.accent};color:#fff;">${esc(p.tone)}</span>
                 <span class="badge-pill" style="background:#fff;border:1px solid #d8c3b0;color:#261a14;">${esc(p.ml)}</span>
                 ${disc.has ? `<span class="badge-pill badge-discount">-%${disc.pct}</span>` : ''}
               </div>
               <div class="detail-price-row">
-                <data style="font-size:28px;font-weight:900;color:${th.accent};letter-spacing:-0.02em;" value="${p.price}">₺${p.price.toLocaleString('tr-TR')}</data>
-                ${disc.has ? `<span style="font-size:14px;text-decoration:line-through;opacity:.6;">₺${disc.market.toLocaleString('tr-TR')}</span>` : ''}
+                <data style="font-size:26px;font-weight:900;color:${th.accent};letter-spacing:-0.02em;" value="${p.price}">₺${p.price.toLocaleString('tr-TR')}</data>
+                ${disc.has ? `<span style="font-size:13.5px;text-decoration:line-through;opacity:.6;">₺${disc.market.toLocaleString('tr-TR')}</span>` : ''}
               </div>
-              <p style="margin:8px 0;font-size:13px;color:#4a3529;line-height:1.5;text-align:center;">${esc(p.desc || 'Seçkin ve kalıcı parfüm deneyimi.')}</p>
-              <div style="display:flex;gap:14px;justify-content:center;font-size:11.5px;font-weight:700;color:#5c4334;margin-top:6px;">
-                <span>Kalıcılık: %${p.longevity}</span>
-                <span>Yayılım: %${p.sillage}</span>
+              <div class="detail-perf-row">
+                <span>⏱ Kalıcılık: <strong>${esc(typeof p.longevity === 'number' ? '%' + p.longevity : p.longevity)}</strong></span>
+                <span>✨ Yayılım: <strong>${esc(typeof p.sillage === 'number' ? '%' + p.sillage : p.sillage)}</strong></span>
               </div>
+              ${p.desc ? `<p class="detail-desc">${esc(p.desc)}</p>` : ''}
             </div>
           </div>
 
@@ -1004,8 +1004,8 @@
           <div><b>Cinsiyet:</b> ${esc(p.gender)}</div>
           <div><b>Hacim:</b> ${esc(p.ml)}</div>
           <div><b>Ton:</b> ${esc(p.tone)}</div>
-          <div><b>Kalıcılık:</b> %${p.longevity}</div>
-          <div><b>Yayılım:</b> %${p.sillage}</div>
+          <div><b>Kalıcılık:</b> ${esc(typeof p.longevity === 'number' ? '%' + p.longevity : p.longevity)}</div>
+          <div><b>Yayılım:</b> ${esc(typeof p.sillage === 'number' ? '%' + p.sillage : p.sillage)}</div>
           <div><b>Üst:</b> ${esc(p.notes.top || '-')}</div>
           <div><b>Orta:</b> ${esc(p.notes.mid || '-')}</div>
           <div><b>Alt:</b> ${esc(p.notes.base || '-')}</div>
