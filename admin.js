@@ -77,11 +77,24 @@
   }
 
   /* --- YÖNETİCİ GİRİŞ / ÇIKIŞ --- */
+  const DEFAULT_PIN_HASH = '0423acf4e3692639ca2cc07427002220d10b07b19654cfaa53e46b19e80467b4';
+
+  function getActivePinHash() {
+    const localOverride = localStorage.getItem('pd_admin_pin_hash');
+    return (localOverride && /^[a-f0-9]{64}$/i.test(localOverride))
+      ? localOverride.toLowerCase()
+      : (S.siteConfig.adminPinHash || DEFAULT_PIN_HASH);
+  }
+
   async function verifyPin() {
-    const pin = (document.getElementById('pin-input')?.value || '').trim();
+    const inp = document.getElementById('pin-input');
+    const pin = (inp?.value || '').trim();
+    if (!pin) return;
     const hash = await sha256Hex(pin);
-    if (hash === S.siteConfig.adminPinHash || pin === '2026' && !S.siteConfig.adminPinHash) {
+    if (hash === getActivePinHash()) {
       sessionStorage.setItem('pd_admin_ok', '1');
+      document.getElementById('pin-error')?.classList.add('hidden');
+      if (inp) inp.value = '';
       document.getElementById('pin-dialog').close();
       enableAdminMode();
     } else {
@@ -205,7 +218,15 @@
       S.siteConfig.analyticsCode = document.getElementById('set-analytics').value.trim();
 
       const newPin = document.getElementById('set-pin').value.trim();
-      if (newPin.length >= 4) S.siteConfig.adminPinHash = await sha256Hex(newPin);
+      if (newPin.length > 0 && newPin.length < 4) {
+        showToast('PIN en az 4 karakter olmalıdır.', true);
+        return;
+      }
+      if (newPin.length >= 4) {
+        const h = await sha256Hex(newPin);
+        S.siteConfig.adminPinHash = h;
+        try { localStorage.setItem('pd_admin_pin_hash', h); } catch (err) {}
+      }
 
       S.siteConfig.campaign = {
         enabled: document.getElementById('set-camp-on').checked,

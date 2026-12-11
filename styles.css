@@ -212,11 +212,20 @@ header.site-header {
   position: sticky; top: 0; z-index: 40;
   background: var(--header-bg);
   border-bottom: 1px solid var(--border);
-  padding: 10px 0;
+  padding: 8px 0 10px;
   backdrop-filter: blur(12px);
   transition: background-color 0.3s ease, border-color 0.3s ease;
 }
-.header-inner { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.header-inner { display: flex; flex-direction: column; gap: 8px; }
+.header-top-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 24px; }
+.header-main-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.header-counter-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--surface-soft); border: 1px solid var(--border);
+  color: var(--text); font-size: 11px; font-weight: 700;
+  padding: 3px 10px; border-radius: 999px; line-height: 1.2;
+}
+.header-counter-pill strong { color: var(--price-color); font-weight: 800; }
 .brand-lockup { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .brand-mark {
   width: 40px; height: 40px; border-radius: var(--btn-radius);
@@ -677,3 +686,23 @@ footer.site-footer {
 .qty-ctrl { display: inline-flex; align-items: center; gap: 6px; background: #fff; border: 1px solid #d8c3b0; border-radius: 10px; padding: 2px 6px; }
 .qty-btn { border: none; background: transparent; font-weight: 800; font-size: 14px; width: 24px; height: 24px; color: #261a14; }
 .svg-ic { width: 15px; height: 15px; display: inline-block; vertical-align: middle; flex-shrink: 0; }
+/* Büyük Ürün Detay Görseli (Mobil & Masaüstü) */
+.detail-hero {
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+  margin-bottom: 16px;
+}
+.detail-hero-media {
+  width: 100%; max-width: 340px; border-radius: 18px; overflow: hidden;
+  border: 1px solid rgba(0, 0, 0, 0.08); background: #fff;
+  box-shadow: 0 10px 26px rgba(38, 26, 20, 0.10);
+}
+@media (min-width: 640px) {
+  .detail-hero-media { max-width: 400px; }
+}
+.detail-hero-img {
+  width: 100%; aspect-ratio: 4 / 5; object-fit: cover; display: block;
+}
+.detail-hero-info { width: 100%; }
+.detail-price-row {
+  display: flex; align-items: baseline; justify-content: center; gap: 10px; margin: 6px 0;
+}

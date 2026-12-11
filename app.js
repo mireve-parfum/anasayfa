@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  const APP_VER = '30';
+  const APP_VER = '31';
   const DEFAULT_WA_PHONE = '905374709906';
 
   /* #36 Inline SVG İkon Seti (FontAwesome CDN kaldırıldı) */
@@ -78,7 +78,7 @@
       layout: 'mobile-app',
       snowEffect: true,
       analyticsCode: '',
-      adminPinHash: '158a323a7ba44870f23d96f1516dd70aa48e9a72db4ebb026b0a89e212a208ab',
+      adminPinHash: '0423acf4e3692639ca2cc07427002220d10b07b19654cfaa53e46b19e80467b4',
       campaign: {
         enabled: true,
         badge: '❄ YENİ YIL İNDİRİMLERİ 2027',
@@ -405,25 +405,32 @@
     const store = esc(STATE.siteConfig.storeName || 'MIREVÉ | PARFUM');
     document.title = `${STATE.siteConfig.storeName || 'MIREVÉ | PARFUM'} — Butik Parfüm Kataloğu`;
     const totalQty = STATE.cart.reduce((s, x) => s + x.qty, 0);
+    const catalogCount = Array.isArray(STATE.products) && STATE.products.length ? getFiltered().length : 0;
     const adminBtns = STATE.isAdmin ? `
       <button type="button" class="btn btn-accent" data-action="admin-open-studio">+ Ürün Ekle</button>` : '';
     const hdr = document.getElementById('site-header');
     if (hdr) {
       hdr.innerHTML = `
         <div class="container header-inner">
-          <div class="brand-lockup">
-            <div class="brand-mark">M</div>
-            <div style="min-width:0;">
-              <h1 class="brand-title">${store}</h1>
-              <p class="brand-sub">Özel Butik Parfüm Kataloğu</p>
-            </div>
+          <div class="header-top-row">
+            <span class="header-counter-pill" id="header-catalog-counter">Katalog: <strong>${catalogCount}</strong> parfüm</span>
+            <span class="header-counter-pill" id="header-selection-counter">Sepet: <strong>${totalQty}</strong></span>
           </div>
-          <div class="header-actions">
-            <button type="button" id="sticky-mini-search" class="btn btn-subtle btn-icon" data-action="focus-search" title="Hızlı Ara">${SVG.search}</button>
-            ${adminBtns}
-            <button type="button" class="btn btn-subtle" data-action="open-advisor" title="Koku Danışmanı">${SVG.wand}<span class="hide-sm">Koku Bulucu</span></button>
-            <a href="${buildWhatsAppUrl('Merhaba, MIREVÉ | PARFUM kataloğunuzdan sipariş vermek istiyorum.')}" target="_blank" rel="noopener noreferrer" class="btn btn-wa" title="WhatsApp">${SVG.wa}<span class="hide-sm">WhatsApp</span></a>
-            <button type="button" class="btn btn-accent" data-action="open-cart" title="Sepet">${SVG.bag}<span id="header-cart-count">${totalQty}</span></button>
+          <div class="header-main-row">
+            <div class="brand-lockup">
+              <div class="brand-mark">M</div>
+              <div style="min-width:0;">
+                <h1 class="brand-title">${store}</h1>
+                <p class="brand-sub">Özel Butik Parfüm Kataloğu</p>
+              </div>
+            </div>
+            <div class="header-actions">
+              <button type="button" id="sticky-mini-search" class="btn btn-subtle btn-icon" data-action="focus-search" title="Hızlı Ara">${SVG.search}</button>
+              ${adminBtns}
+              <button type="button" class="btn btn-subtle" data-action="open-advisor" title="Koku Danışmanı">${SVG.wand}<span class="hide-sm">Koku Bulucu</span></button>
+              <a href="${buildWhatsAppUrl('Merhaba, MIREVÉ | PARFUM kataloğunuzdan sipariş vermek istiyorum.')}" target="_blank" rel="noopener noreferrer" class="btn btn-wa" title="WhatsApp">${SVG.wa}<span class="hide-sm">WhatsApp</span></a>
+              <button type="button" class="btn btn-accent" data-action="open-cart" title="Sepet">${SVG.bag}<span id="header-cart-count">${totalQty}</span></button>
+            </div>
           </div>
         </div>`;
     }
@@ -677,6 +684,8 @@
 
     const cntEl = document.getElementById('results-count-text');
     if (cntEl) cntEl.textContent = `${filtered.length} parfüm listeleniyor`;
+    const hdrCat = document.getElementById('header-catalog-counter');
+    if (hdrCat) hdrCat.innerHTML = `Katalog: <strong>${filtered.length}</strong> parfüm`;
 
     const area = document.getElementById('content-area');
     if (!area) return;
@@ -806,20 +815,22 @@
           </div>
         </div>
         <div class="dialog-body">
-          <div style="display:grid;grid-template-columns:120px 1fr;gap:14px;align-items:start;margin-bottom:14px;">
-            <img src="${safeImg(p.img)}" alt="${esc(p.name)}" style="width:120px;aspect-ratio:4/5;object-fit:cover;border-radius:14px;border:1px solid rgba(0,0,0,0.08);">
-            <div>
-              <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px;">
+          <div class="detail-hero">
+            <div class="detail-hero-media">
+              <img class="detail-hero-img" src="${safeImg(p.img)}" alt="${esc(p.name)}">
+            </div>
+            <div class="detail-hero-info">
+              <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin-bottom:8px;">
                 <span class="badge-pill" style="background:${th.accent};color:#fff;">${esc(p.tone)}</span>
                 <span class="badge-pill" style="background:#fff;border:1px solid #d8c3b0;color:#261a14;">${esc(p.ml)}</span>
                 ${disc.has ? `<span class="badge-pill badge-discount">-%${disc.pct}</span>` : ''}
               </div>
-              <div style="display:flex;align-items:baseline;gap:8px;margin:6px 0;">
-                <data style="font-size:24px;font-weight:900;color:${th.accent};" value="${p.price}">₺${p.price.toLocaleString('tr-TR')}</data>
-                ${disc.has ? `<span style="font-size:13px;text-decoration:line-through;opacity:.6;">₺${disc.market.toLocaleString('tr-TR')}</span>` : ''}
+              <div class="detail-price-row">
+                <data style="font-size:28px;font-weight:900;color:${th.accent};letter-spacing:-0.02em;" value="${p.price}">₺${p.price.toLocaleString('tr-TR')}</data>
+                ${disc.has ? `<span style="font-size:14px;text-decoration:line-through;opacity:.6;">₺${disc.market.toLocaleString('tr-TR')}</span>` : ''}
               </div>
-              <p style="margin:6px 0;font-size:12.5px;color:#4a3529;line-height:1.45;">${esc(p.desc || 'Seçkin ve kalıcı parfüm deneyimi.')}</p>
-              <div style="display:flex;gap:10px;font-size:11px;font-weight:700;color:#5c4334;margin-top:6px;">
+              <p style="margin:8px 0;font-size:13px;color:#4a3529;line-height:1.5;text-align:center;">${esc(p.desc || 'Seçkin ve kalıcı parfüm deneyimi.')}</p>
+              <div style="display:flex;gap:14px;justify-content:center;font-size:11.5px;font-weight:700;color:#5c4334;margin-top:6px;">
                 <span>Kalıcılık: %${p.longevity}</span>
                 <span>Yayılım: %${p.sillage}</span>
               </div>
@@ -834,11 +845,7 @@
             <div class="pyramid-tier base"><div class="pyramid-label">Dip (Alt) Notalar</div><div class="note-chips">${renderNoteTags(splitNotes(p.notes.base))}</div></div>
           </div>
 
-          <!-- #54 Güven Rozetleri -->
-          <div class="trust-strip">
-            <div class="trust-item">🚚 Hızlı Kargo</div>
-            <div class="trust-item">💬 WhatsApp Destek</div>
-          </div>
+
 
           <!-- #57 Benzer Parfümler -->
           ${similar.length ? `
@@ -916,6 +923,8 @@
     });
     const hdrCnt = document.getElementById('header-cart-count');
     if (hdrCnt) hdrCnt.textContent = totalQty;
+    const hdrSel = document.getElementById('header-selection-counter');
+    if (hdrSel) hdrSel.innerHTML = `Sepet: <strong>${totalQty}</strong>`;
     const bar = document.getElementById('cart-bar');
     if (bar) {
       bar.classList.toggle('hidden', totalQty === 0);
@@ -1385,6 +1394,9 @@
       if (data.config) {
         STATE.siteConfig = Object.assign(STATE.siteConfig, data.config);
         if (data.config.campaign) STATE.siteConfig.campaign = Object.assign(STATE.siteConfig.campaign, data.config.campaign);
+        if (data.config.adminPinHash && /^[a-f0-9]{64}$/i.test(data.config.adminPinHash)) {
+          try { localStorage.setItem('pd_admin_pin_hash', data.config.adminPinHash.toLowerCase()); } catch (e) {}
+        }
       }
       const list = Array.isArray(data) ? data : (data.products || []);
       STATE.products = list.map(normalizeProduct);
