@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  const APP_VER = '28';
+  const APP_VER = '29';
   const DEFAULT_WA_PHONE = '905374709906';
 
   /* #36 Inline SVG İkon Seti (FontAwesome CDN kaldırıldı) */
@@ -835,7 +835,6 @@
           <!-- #54 Güven Rozetleri -->
           <div class="trust-strip">
             <div class="trust-item">🚚 Hızlı Kargo</div>
-            <div class="trust-item">🎁 Özenli Paket</div>
             <div class="trust-item">💬 WhatsApp Destek</div>
           </div>
 
@@ -893,8 +892,6 @@
       return p ? { p, qty: c.qty } : null;
     }).filter(Boolean);
     const note = (document.getElementById('cart-customer')?.value || '').trim();
-    const giftWrap = Boolean(document.getElementById('cart-gift-wrap')?.checked);
-    const giftNote = (document.getElementById('cart-gift-note')?.value || '').trim();
 
     if (!rows.length) {
       let base = 'Merhaba, MIREVÉ | PARFUM kataloğunuzdan sipariş oluşturmak istiyorum.';
@@ -905,10 +902,6 @@
     rows.forEach(({ p, qty }, idx) => {
       txt += `${idx + 1}. *${p.brand}* — ${p.name} (${p.ml}) × ${qty} adet\n`;
     });
-    if (giftWrap) {
-      txt += '\n🎁 *Hediye paketi istiyorum.*';
-      if (giftNote) txt += `\n📝 Hediye Notu: ${giftNote}`;
-    }
     if (note) txt += `\n📌 Teslimat / İletişim Notu: ${note}`;
     return txt;
   }
@@ -1082,11 +1075,64 @@
 
   /* --- #29 MERKEZİ EVENT DELEGATION (ZERO INLINE ONCLICK) --- */
   function bindEvents() {
-    // Backdrop click closes native <dialog>
+    // Backdrop click + Aşağı sürükleyerek kapatma (Swipe-to-Close)
     document.querySelectorAll('dialog.app-dialog').forEach(dlg => {
       dlg.addEventListener('click', e => {
         if (e.target === dlg) dlg.close();
       });
+
+      let startY = 0, currentY = 0, dragging = false, activeSheet = null;
+
+      dlg.addEventListener('touchstart', e => {
+        if (e.touches.length !== 1) return;
+        const sheet = dlg.querySelector('.dialog-sheet');
+        if (!sheet) return;
+        const body = sheet.querySelector('.dialog-body');
+        const onHandleOrHeader = Boolean(e.target.closest('.sheet-handle, .dialog-header'));
+        if (!onHandleOrHeader && body && body.scrollTop > 2) return;
+        startY = e.touches[0].clientY;
+        currentY = 0;
+        dragging = true;
+        activeSheet = sheet;
+        activeSheet.style.transition = 'none';
+      }, { passive: true });
+
+      dlg.addEventListener('touchmove', e => {
+        if (!dragging || !activeSheet) return;
+        const dy = e.touches[0].clientY - startY;
+        if (dy > 0) {
+          currentY = dy;
+          activeSheet.style.transform = `translateY(${dy}px)`;
+          if (e.cancelable) e.preventDefault();
+        } else {
+          dragging = false;
+          activeSheet.style.transform = '';
+          activeSheet.style.transition = '';
+        }
+      }, { passive: false });
+
+      const endDrag = () => {
+        if (!dragging || !activeSheet) return;
+        dragging = false;
+        const sheet = activeSheet;
+        activeSheet = null;
+        sheet.style.transition = 'transform 0.22s ease';
+        if (currentY > 85) {
+          sheet.style.transform = 'translateY(100%)';
+          setTimeout(() => {
+            dlg.close();
+            sheet.style.transform = '';
+            sheet.style.transition = '';
+          }, 180);
+        } else {
+          sheet.style.transform = '';
+          setTimeout(() => { sheet.style.transition = ''; }, 220);
+        }
+        currentY = 0;
+      };
+
+      dlg.addEventListener('touchend', endDrag, { passive: true });
+      dlg.addEventListener('touchcancel', endDrag, { passive: true });
     });
 
     // Global click delegation
@@ -1248,11 +1294,7 @@
       STATE.activeMl = e.target.value;
       render();
     });
-    document.getElementById('cart-gift-wrap')?.addEventListener('change', e => {
-      document.getElementById('cart-gift-note')?.classList.toggle('hidden', !e.target.checked);
-      updateCartUI();
-    });
-    document.getElementById('cart-gift-note')?.addEventListener('input', updateCartUI);
+
     document.getElementById('cart-customer')?.addEventListener('input', updateCartUI);
 
     /* #45 Sticky Mini Arama + #46 Yukarı Çık Butonu */
