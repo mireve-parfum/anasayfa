@@ -662,6 +662,9 @@
   <div id="wm-bottles-layer"></div>
 </div>
 
+<!-- YILBAŞI KAR YAĞIŞI EFEKTİ (YÖNETİCİ AYARLARINDAN AÇILIP KAPANABİLİR) -->
+<canvas id="snow-canvas" aria-hidden="true" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:45;display:none;"></canvas>
+
 <!-- 6 FARKLI TASARIM ALTERNATİFİ STÜDYO ÇUBUĞU -->
 <div id="design-studio-bar" class="hidden sticky top-0 z-50 bg-[#141210] text-white border-b border-amber-500/40 px-3 py-2 shadow-xl">
   <div class="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -699,6 +702,25 @@
 
 <!-- ANA İÇERİK -->
 <main class="max-w-7xl mx-auto px-3 sm:px-4 pt-4">
+  <!-- YENİ YIL İNDİRİMLERİ 2027 REKLAM & GERİ SAYIM BANNERI -->
+  <div id="newyear-promo-banner" class="mb-4 rounded-2xl bg-gradient-to-r from-[#3a0712] via-[#7c1129] to-[#3a0712] text-amber-50 px-4 py-3.5 sm:px-5 sm:py-4 shadow-xl border border-amber-400/50 relative overflow-hidden">
+    <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="space-y-1 min-w-0">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="bg-amber-400 text-[#2c0a12] font-extrabold text-[10px] px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow-sm">❄ YENİ YIL İNDİRİMLERİ 2027</span>
+          <span class="bg-white/15 text-amber-200 font-bold text-[10px] px-2 py-0.5 rounded-full border border-amber-300/30">%84'E VARAN FIRSAT</span>
+        </div>
+        <h2 class="editorial-font text-lg sm:text-2xl font-bold text-white leading-tight">Yeni Yıla Girerken Büyük Yılbaşı İndirimleri Başladı!</h2>
+        <p class="text-[11px] sm:text-xs text-amber-100/85">Tüm seçkin parfümlerde piyasa fiyatları üzerinden dev yılbaşı indirimleri uygulandı. İndirimli fiyatlarla tek tıkla sipariş verin.</p>
+      </div>
+      <div class="shrink-0 flex items-center gap-2 bg-black/35 border border-amber-400/35 rounded-xl px-3 py-2 self-start sm:self-center">
+        <div class="text-left sm:text-right">
+          <span class="block text-[9px] uppercase tracking-widest text-amber-300 font-bold">Yeni Yıla Kalan</span>
+          <div id="ny-countdown" class="font-mono font-extrabold text-xs sm:text-sm text-white tracking-wider">--g : --s : --d : --sn</div>
+        </div>
+      </div>
+    </div>
+  </div>
   <!-- MİMARİYE ÖZEL HERO / VİTRİN ALANI -->
   <div id="dynamic-hero-slot" class="mb-4"></div>
 
@@ -910,6 +932,15 @@
           <label class="block font-semibold text-[#5c4334] mb-1">Yönetici PIN Kodu</label>
           <input type="password" inputmode="numeric" id="set-pin" placeholder="Değiştirmek için yeni PIN" class="w-full bg-white border border-[#dfd0bc] rounded-xl p-2">
         </div>
+        <div class="pt-1">
+          <label class="flex items-center justify-between gap-3 bg-white border border-[#dfd0bc] rounded-xl px-3 py-2.5 cursor-pointer select-none">
+            <div class="min-w-0">
+              <span class="font-bold text-[#2c1e16] block">❄ Yılbaşı Kar Yağışı Efekti</span>
+              <span class="text-[10px] text-[#7a5d4b]">Hafif Canvas animasyonu (mobilde otomatik optimize edilir)</span>
+            </div>
+            <input type="checkbox" id="set-snow" onchange="toggleSnowEffect(this.checked, true)" class="w-4 h-4 accent-[#b8862d] shrink-0 cursor-pointer">
+          </label>
+        </div>
       </div>
 
       <div class="bg-amber-50/70 p-3 rounded-2xl border border-amber-200 space-y-2.5">
@@ -1077,7 +1108,11 @@
           <input type="number" id="edit-price" min="0" value="0" class="w-full bg-[#faf6f0] border border-[#dfd0bc] rounded-xl p-2 text-xs">
         </div>
       </div>
-      <div class="grid grid-cols-2 gap-2">
+      <div class="grid grid-cols-3 gap-2">
+        <div>
+          <label class="block text-xs font-semibold text-[#5c4334] mb-1">Piyasa Fiyatı (₺)</label>
+          <input type="number" id="edit-market-price" min="0" value="0" placeholder="Örn: 8500" class="w-full bg-[#faf6f0] border border-[#dfd0bc] rounded-xl p-2 text-xs">
+        </div>
         <div>
           <label class="block text-xs font-semibold text-[#5c4334] mb-1">Stok Adedi</label>
           <input type="number" id="edit-stock" min="0" value="1" class="w-full bg-[#faf6f0] border border-[#dfd0bc] rounded-xl p-2 text-xs">
@@ -1210,7 +1245,7 @@ const DEFAULT_WA_PHONE = '905374709906';
 function esc(str) {
   return String(str ?? '').replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
 }
-const APP_VER = '23';
+const APP_VER = '26';
 function safeImg(src) {
   let s = String(src || '').trim();
   if (s.startsWith('data:image/') || s.startsWith('https://')) return s;
@@ -1410,7 +1445,7 @@ const TONE_THEMES = {
 
 const QUICK_BRANDS = ['Chanel','Tom Ford','Dior','Creed','Versace','Yves Saint Laurent','Gucci','Hermès','Giorgio Armani','Jean Paul Gaultier','Xerjoff','Maison Francis Kurkdjian','Louis Vuitton','Parfums de Marly','Burberry','Chloé'];
 
-let siteConfig = { storeName: 'MIREVÉ | PARFUM', whatsapp: '905374709906', instagram: '', layout: 'mobile-app', adminPinHash: '158a323a7ba44870f23d96f1516dd70aa48e9a72db4ebb026b0a89e212a208ab' };
+let siteConfig = { storeName: 'MIREVÉ | PARFUM', whatsapp: '905374709906', instagram: '', layout: 'mobile-app', snowEffect: true, adminPinHash: '158a323a7ba44870f23d96f1516dd70aa48e9a72db4ebb026b0a89e212a208ab' };
 let products = [];
 let activeArch = 'mobile-app';
 
@@ -1534,6 +1569,7 @@ async function initApp() {
 
   updateCartBar();
   switchArchitecture(activeArch, false);
+  setSnowActive(siteConfig.snowEffect !== false);
   const sharedId = Number(params.get('urun'));
   if (sharedId && products.some(p => p.id === sharedId)) {
     setTimeout(() => openDetail(sharedId), 150);
@@ -1946,10 +1982,25 @@ function genderBadge(g) {
 }
 
 // --- MİMARİYE ÖZEL KART ŞABLONLARI ---
+function getDiscountInfo(p) {
+  const price = Number(p && p.price) || 0;
+  let mp = Number(p && p.marketPrice) || 0;
+  if (price > 0 && mp <= price) {
+    mp = Math.round((price / 0.30) / 100) * 100;
+  }
+  const hasDiscount = price > 0 && mp > price;
+  const pct = hasDiscount ? Math.round((1 - price / mp) * 100) : 0;
+  return { price, marketPrice: mp, pct, hasDiscount };
+}
+
 function cardHTML(p) {
   const theme = TONE_THEMES[p.tone] || TONE_THEMES['Oryantal'];
   const inCart = cartIds.includes(p.id);
-  const priceTxt = p.price > 0 ? `₺${Number(p.price).toLocaleString('tr-TR')}` : 'Fiyat Sorunuz';
+  const d = getDiscountInfo(p);
+  const priceTxt = d.price > 0 ? `₺${d.price.toLocaleString('tr-TR')}` : 'Fiyat Sorunuz';
+  const marketTxt = d.hasDiscount ? `₺${d.marketPrice.toLocaleString('tr-TR')}` : '';
+  const discBadgeImg = d.hasDiscount ? `<span class="absolute top-1.5 right-1.5 bg-rose-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-md shadow">-%${d.pct}</span>` : '';
+  const discBadgePe = d.hasDiscount ? `<span class="absolute bottom-2 right-2 bg-rose-600 text-white text-[9px] font-extrabold px-1.5 py-0.5 tracking-wider shadow">-%${d.pct} YENİ YIL</span>` : '';
   const adminEditBtn = isAdmin ? `<button onclick="openEditProduct(${p.id})" class="subtle-btn px-2 py-1.5 text-[10px] font-bold" title="Düzenle"><i class="fa-solid fa-pen"></i></button>` : '';
 
   if (activeArch === 'paris-editorial') {
@@ -1960,13 +2011,17 @@ function cardHTML(p) {
         <div class="relative aspect-[3/4] bg-neutral-100 overflow-hidden cursor-pointer" onclick="openDetail(${p.id})">
           <img src="${safeImg(p.img)}" alt="${esc(p.name)}" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
           <span class="absolute top-2 left-2 bg-white/90 text-black text-[9px] uppercase tracking-widest px-2 py-0.5 font-semibold">${esc(p.gender)}</span>
+          ${discBadgePe}
           ${peEditBtn}
         </div>
         <div class="p-2.5 sm:p-3 text-center">
           <p class="text-[10px] uppercase tracking-[0.18em] text-neutral-500 font-semibold truncate">${esc(p.brand)}</p>
           <h4 class="editorial-font text-sm sm:text-base font-bold mt-0.5 line-clamp-1 cursor-pointer" onclick="openDetail(${p.id})">${esc(p.name)}</h4>
           <p class="text-[11px] text-neutral-500 mt-0.5 truncate">${esc(p.tone)} • ${esc(p.ml)}</p>
-          <p class="text-xs font-bold mt-1.5">${priceTxt}</p>
+          <div class="mt-1.5 flex items-center justify-center gap-1.5 flex-wrap">
+            ${d.hasDiscount ? `<span class="text-[11px] text-neutral-400 line-through">${marketTxt}</span>` : ''}
+            <span class="text-xs font-bold text-black">${priceTxt}</span>
+          </div>
         </div>
       </div>
       <div class="px-2 pb-2.5 pt-0.5 flex items-center gap-1">
@@ -1991,6 +2046,7 @@ function cardHTML(p) {
         <div class="relative rounded-2xl overflow-hidden aspect-[4/4] mb-2 cursor-pointer" onclick="openDetail(${p.id})">
           <img src="${safeImg(p.img)}" alt="${esc(p.name)}" decoding="async" class="w-full h-full object-cover">
           <span class="absolute top-2 left-2 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm" style="background:${theme.chip};color:${theme.accent}">${esc(p.tone)}</span>
+          ${discBadgeImg}
         </div>
         <div class="flex items-center justify-between">
           <span class="text-[10px] font-bold uppercase tracking-wider opacity-65">${esc(p.brand)}</span>
@@ -1998,7 +2054,11 @@ function cardHTML(p) {
         </div>
         <h4 class="font-bold text-xs sm:text-sm leading-snug line-clamp-1 mt-0.5 cursor-pointer" onclick="openDetail(${p.id})">${esc(p.name)}</h4>
         <div class="my-1.5">${bars}</div>
-        <p class="font-bold text-xs sm:text-sm text-emerald-900 mt-1">${priceTxt} <span class="text-[10px] font-normal opacity-65">(${esc(p.ml)})</span></p>
+        <div class="mt-1 flex items-baseline gap-1.5 flex-wrap">
+          ${d.hasDiscount ? `<span class="text-[10px] line-through opacity-50">${marketTxt}</span>` : ''}
+          <span class="font-bold text-xs sm:text-sm text-emerald-900">${priceTxt}</span>
+          <span class="text-[10px] font-normal opacity-65">(${esc(p.ml)})</span>
+        </div>
       </div>
       <div class="mt-2 flex gap-1">
         <button onclick="toggleCart(${p.id})" class="${inCart ? 'bg-emerald-700 text-white' : 'accent-btn'} flex-1 py-1.5 text-[11px] font-bold">${inCart ? '✓ Sepette' : '+ Sepet'}</button>
@@ -2021,11 +2081,15 @@ function cardHTML(p) {
         <div class="relative rounded-lg overflow-hidden aspect-[4/4] mb-2 bg-slate-100 cursor-pointer" onclick="openDetail(${p.id})">
           <img src="${safeImg(p.img)}" alt="${esc(p.name)}" decoding="async" class="w-full h-full object-cover">
           <span class="absolute bottom-1.5 right-1.5 text-[9px] font-bold px-2 py-0.5 rounded" style="background:${theme.chip};color:${theme.accent}">${esc(p.tone)}</span>
+          ${discBadgeImg}
         </div>
         <p class="text-[10px] font-bold text-blue-600 uppercase">${esc(p.brand)}</p>
         <h4 class="font-bold text-xs sm:text-sm leading-tight line-clamp-1 cursor-pointer" onclick="openDetail(${p.id})">${esc(p.name)}</h4>
         <div class="flex flex-wrap gap-1 mt-1.5">${noteTags}</div>
-        <p class="font-bold text-sm mt-1.5">${priceTxt}</p>
+        <div class="mt-1.5 flex items-baseline gap-1.5 flex-wrap">
+          ${d.hasDiscount ? `<span class="text-[11px] line-through opacity-50">${marketTxt}</span>` : ''}
+          <span class="font-bold text-sm">${priceTxt}</span>
+        </div>
       </div>
       <div class="mt-2 flex gap-1">
         <button onclick="openDetail(${p.id})" class="subtle-btn px-2 py-1.5 text-[10px] font-bold">Piramide Bak</button>
@@ -2042,6 +2106,7 @@ function cardHTML(p) {
       <div class="relative rounded-xl overflow-hidden aspect-[4/5] mb-2 bg-black/10 cursor-pointer group" onclick="openDetail(${p.id})">
         <img src="${safeImg(p.img)}" alt="${esc(p.name)}" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
         <span class="absolute top-1.5 left-1.5 bg-black/80 text-amber-200 text-[10px] font-bold px-2 py-0.5 rounded-md">${esc(p.brand)}</span>
+        ${discBadgeImg}
         <span class="absolute bottom-1.5 left-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm" style="background:${theme.chip};color:${theme.accent}">${esc(p.tone)}</span>
       </div>
       <h4 class="font-bold text-xs sm:text-sm leading-snug line-clamp-2 cursor-pointer" onclick="openDetail(${p.id})">${esc(p.name)}</h4>
@@ -2049,7 +2114,11 @@ function cardHTML(p) {
         <span class="text-[11px] opacity-70">${esc(p.ml)}</span>
         ${genderBadge(p.gender)}
       </div>
-      <p class="card-price font-bold text-sm mt-1 text-amber-500">${priceTxt}</p>
+      <div class="mt-1 flex items-baseline gap-1.5 flex-wrap">
+        ${d.hasDiscount ? `<span class="text-[11px] line-through opacity-55">${marketTxt}</span>` : ''}
+        <span class="card-price font-bold text-sm text-amber-500">${priceTxt}</span>
+        ${d.hasDiscount ? `<span class="text-[9px] font-extrabold bg-rose-600/15 text-rose-600 px-1.5 py-0.5 rounded">❄ Yeni Yıl</span>` : ''}
+      </div>
     </div>
     <div class="mt-2 flex gap-1">
       <button onclick="openDetail(${p.id})" class="subtle-btn px-2.5 py-1.5 rounded-xl text-[11px] font-semibold">Notalar</button>
@@ -2203,10 +2272,21 @@ function openDetail(id) {
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <img src="${safeImg(p.img)}" alt="${esc(p.name)}" class="w-full max-h-72 object-cover rounded-2xl border border-black/10 bg-white">
         <div class="space-y-3">
-          <div class="flex items-center justify-between">
-            <span class="text-2xl font-bold" style="color:${theme.accent}">${p.price > 0 ? '₺'+Number(p.price).toLocaleString('tr-TR') : 'Fiyat Sorunuz'}</span>
-            ${genderBadge(p.gender)}
-          </div>
+          ${(() => {
+            const d = getDiscountInfo(p);
+            return `
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                ${d.hasDiscount ? `
+                <div class="flex items-center gap-1.5 mb-0.5">
+                  <span class="text-xs text-[#8a6d59] line-through font-semibold">₺${d.marketPrice.toLocaleString('tr-TR')}</span>
+                  <span class="bg-rose-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full">❄ Yeni Yıl İndirimi • -%${d.pct}</span>
+                </div>` : ''}
+                <span class="text-2xl font-bold leading-none" style="color:${theme.accent}">${d.price > 0 ? '₺'+d.price.toLocaleString('tr-TR') : 'Fiyat Sorunuz'}</span>
+              </div>
+              ${genderBadge(p.gender)}
+            </div>`;
+          })()}
           <div class="text-xs text-[#5c4334] space-y-1">
             <p><b>Hacim:</b> ${esc(p.ml)}${isAdmin ? ' • <b>Stok:</b> ' + Number(p.stock) + ' adet' : ''}</p>
             <p><b>Kalıcılık:</b> ${esc(p.longevity || 'Yüksek')} • <b>Yayılım:</b> ${esc(p.sillage || 'Orta-Güçlü')}</p>
@@ -2321,7 +2401,10 @@ async function generateStoryCardBlob(p) {
 
   ctx.fillStyle = 'rgba(255,255,255,0.65)';
   ctx.font = '600 24px sans-serif';
-  ctx.fillText('HAUTE PARFUMERIE • ÖZEL KOLEKSİYON', W / 2, 192);
+  const dStory = getDiscountInfo(p);
+  ctx.fillStyle = '#fbbf24';
+  ctx.font = 'bold 26px sans-serif';
+  ctx.fillText(dStory.hasDiscount ? `❄ YENİ YIL İNDİRİMLERİ • -%${dStory.pct} FIRSAT ❄` : '❄ YENİ YIL ÖZEL KOLEKSİYON ❄', W / 2, 192);
 
   // Ürün Fotoğrafı Kartı
   const boxX = 120, boxY = 250, boxW = W - 240, boxH = 980, r = 44;
@@ -2612,14 +2695,24 @@ function openCartModal() {
           </div>
         </div>
         <div class="flex items-center gap-2 shrink-0">
-          <span class="font-bold text-[#8c5a18]">${p.price > 0 ? '₺' + Number(p.price).toLocaleString('tr-TR') : ''}</span>
+          ${(() => {
+            const d = getDiscountInfo(p);
+            return `<div class="text-right">
+              ${d.hasDiscount ? `<span class="text-[10px] text-[#8a6d59] line-through block leading-none">₺${d.marketPrice.toLocaleString('tr-TR')}</span>` : ''}
+              <span class="font-bold text-[#8c5a18]">${d.price > 0 ? '₺' + d.price.toLocaleString('tr-TR') : ''}</span>
+            </div>`;
+          })()}
           <button onclick="toggleCart(${p.id});openCartModal()" class="text-rose-500 hover:text-rose-700 p-1"><i class="fa-solid fa-trash-can"></i></button>
         </div>
       </div>`
     ).join('');
   }
   const sub = items.reduce((a,b) => a + (Number(b.price) || 0), 0);
-  document.getElementById('cart-final-total').textContent = `₺${sub.toLocaleString('tr-TR')}`;
+  const marketSub = items.reduce((a,b) => a + getDiscountInfo(b).marketPrice, 0);
+  const saved = Math.max(0, marketSub - sub);
+  document.getElementById('cart-final-total').innerHTML = saved > 0
+    ? `<span class="text-xs text-[#8a6d59] line-through mr-1.5 font-normal">₺${marketSub.toLocaleString('tr-TR')}</span>₺${sub.toLocaleString('tr-TR')}<span class="block text-[10px] text-rose-600 font-bold text-right">❄ Yeni Yıl İndirim Kazancınız: ₺${saved.toLocaleString('tr-TR')}</span>`
+    : `₺${sub.toLocaleString('tr-TR')}`;
   syncCartWhatsAppLinks();
   document.getElementById('cart-modal').classList.remove('hidden');
 }
@@ -2658,7 +2751,13 @@ function runAdvisor() {
         <p class="text-xs font-bold text-[#2c1e16] truncate">${esc(item.p.brand)} — ${esc(item.p.name)}</p>
         <p class="text-[11px] text-[#7a5d4b]">${esc(item.p.ml)} • ${esc(item.p.gender)} • ${esc(item.p.tone)}</p>
       </div>
-      <span class="text-xs font-bold text-[#8c5a18]">${item.p.price > 0 ? '₺'+Number(item.p.price).toLocaleString('tr-TR') : ''}</span>
+      ${(() => {
+        const d = getDiscountInfo(item.p);
+        return `<div class="text-right shrink-0">
+          ${d.hasDiscount ? `<span class="text-[10px] text-[#8a6d59] line-through block">₺${d.marketPrice.toLocaleString('tr-TR')}</span><span class="text-[9px] font-extrabold bg-rose-600 text-white px-1.5 py-0.2 rounded">-%${d.pct}</span>` : ''}
+          <span class="text-xs font-bold text-[#8c5a18] block">${d.price > 0 ? '₺'+d.price.toLocaleString('tr-TR') : ''}</span>
+        </div>`;
+      })()}
     </div>`).join('');
 }
 
@@ -2721,6 +2820,8 @@ function openSettingsModal() {
   const igEl = document.getElementById('set-ig');
   if (igEl) igEl.value = siteConfig.instagram || '';
   document.getElementById('set-pin').value = '';
+  const snowEl = document.getElementById('set-snow');
+  if (snowEl) snowEl.checked = siteConfig.snowEffect !== false;
   document.getElementById('set-gh-owner').value = localStorage.getItem('pd_gh_owner') || detected.owner;
   document.getElementById('set-gh-repo').value = localStorage.getItem('pd_gh_repo') || detected.repo;
   document.getElementById('set-gh-token').value = localStorage.getItem('pd_gh_token') || '';
@@ -2734,6 +2835,9 @@ async function saveSettings(e) {
   siteConfig.whatsapp = normalizeWaPhone(document.getElementById('set-wa').value) || DEFAULT_WA_PHONE;
   const igVal = (document.getElementById('set-ig')?.value || '').trim().replace(/^@+/, '');
   siteConfig.instagram = igVal ? '@' + igVal : '';
+  const snowEl = document.getElementById('set-snow');
+  if (snowEl) siteConfig.snowEffect = snowEl.checked;
+  setSnowActive(siteConfig.snowEffect !== false);
   const newPin = document.getElementById('set-pin').value.trim();
   if (newPin) siteConfig.adminPinHash = await sha256Hex(newPin);
 
@@ -2893,6 +2997,7 @@ function openEditProduct(id) {
   document.getElementById('edit-tone').value = p.tone || 'Oryantal';
   document.getElementById('edit-ml').value = p.ml || '100 ml';
   document.getElementById('edit-price').value = p.price || 0;
+  document.getElementById('edit-market-price').value = p.marketPrice || 0;
   document.getElementById('edit-stock').value = p.stock ?? 1;
   document.getElementById('edit-batch').value = p.batch || '';
   document.getElementById('edit-preview').src = safeImg(p.img);
@@ -2941,6 +3046,7 @@ function saveSingleProduct(e) {
     tone: document.getElementById('edit-tone').value,
     ml: document.getElementById('edit-ml').value.trim() || '100 ml',
     price: Number(document.getElementById('edit-price').value) || 0,
+    marketPrice: Number(document.getElementById('edit-market-price').value) || 0,
     stock: Number(document.getElementById('edit-stock').value) || 0,
     batch: document.getElementById('edit-batch').value.trim(),
     img: pendingSingleImg
@@ -2997,6 +3103,135 @@ async function handleBulkFiles(e) {
 }
 function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
 
+// --- YILBAŞI HAFİF CANVAS KAR YAĞIŞI MOTORU ---
+const SnowEngine = (() => {
+  let rafId = null;
+  let running = false;
+  let flakes = [];
+  let W = 0, H = 0;
+  let canvas = null, ctx = null;
+
+  function isDarkTheme() {
+    if (document.body.classList.contains('arch-midnight-royal')) return true;
+    if (document.body.classList.contains('arch-maison-noir') && !document.body.classList.contains('light-mode')) return true;
+    return false;
+  }
+
+  function resize() {
+    if (!canvas) return;
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = W;
+    canvas.height = H;
+    const targetCount = W <= 768 ? 28 : 55;
+    if (flakes.length !== targetCount) {
+      flakes = Array.from({ length: targetCount }, () => ({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: Math.random() * 2.4 + 1.2,
+        vy: Math.random() * 0.85 + 0.45,
+        vx: (Math.random() - 0.5) * 0.45,
+        phase: Math.random() * Math.PI * 2,
+        op: Math.random() * 0.45 + 0.45
+      }));
+    }
+  }
+
+  function frame() {
+    if (!running || !ctx) return;
+    if (document.hidden) {
+      rafId = requestAnimationFrame(frame);
+      return;
+    }
+    ctx.clearRect(0, 0, W, H);
+    const dark = isDarkTheme();
+    for (let i = 0; i < flakes.length; i++) {
+      const f = flakes[i];
+      f.phase += 0.015;
+      f.y += f.vy;
+      f.x += f.vx + Math.sin(f.phase) * 0.35;
+      if (f.y > H + 6) { f.y = -6; f.x = Math.random() * W; }
+      if (f.x > W + 6) f.x = -6;
+      if (f.x < -6) f.x = W + 6;
+
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      if (dark) {
+        ctx.fillStyle = `rgba(255,255,255,${f.op.toFixed(2)})`;
+        ctx.fill();
+      } else {
+        ctx.fillStyle = `rgba(255,255,255,${Math.min(0.95, f.op + 0.2).toFixed(2)})`;
+        ctx.fill();
+        ctx.strokeStyle = `rgba(148,184,218,${(f.op * 0.55).toFixed(2)})`;
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+      }
+    }
+    rafId = requestAnimationFrame(frame);
+  }
+
+  function start() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    canvas = document.getElementById('snow-canvas');
+    if (!canvas) return;
+    ctx = canvas.getContext('2d');
+    canvas.style.display = 'block';
+    resize();
+    if (!running) {
+      running = true;
+      window.addEventListener('resize', resize, { passive: true });
+      rafId = requestAnimationFrame(frame);
+    }
+  }
+
+  function stop() {
+    running = false;
+    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+    window.removeEventListener('resize', resize);
+    if (canvas) {
+      if (ctx) ctx.clearRect(0, 0, W, H);
+      canvas.style.display = 'none';
+    }
+  }
+
+  return { start, stop };
+})();
+
+function setSnowActive(enabled) {
+  if (enabled) SnowEngine.start();
+  else SnowEngine.stop();
+}
+
+function toggleSnowEffect(enabled, fromAdmin) {
+  siteConfig.snowEffect = Boolean(enabled);
+  setSnowActive(siteConfig.snowEffect);
+  if (fromAdmin && isAdmin) {
+    markChanged();
+    showAdminToast(siteConfig.snowEffect ? '❄ Kar yağışı efekti açıldı' : 'Kar yağışı efekti kapatıldı');
+  }
+}
+
+function startNewYearCountdown() {
+  const el = document.getElementById('ny-countdown');
+  if (!el) return;
+  const target = new Date('2027-01-01T00:00:00+03:00').getTime();
+  const tick = () => {
+    const diff = target - Date.now();
+    if (diff <= 0) {
+      el.textContent = '🎉 MUTLU YILLAR!';
+      return;
+    }
+    const d = Math.floor(diff / 86400000);
+    const h = Math.floor((diff % 86400000) / 3600000);
+    const m = Math.floor((diff % 3600000) / 60000);
+    const s = Math.floor((diff % 60000) / 1000);
+    const pad = n => String(n).padStart(2, '0');
+    el.textContent = `${d}g : ${pad(h)}s : ${pad(m)}d : ${pad(s)}sn`;
+  };
+  tick();
+  setInterval(tick, 1000);
+}
+startNewYearCountdown();
 initApp();
 </script>
 </body>
