@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  const APP_VER = '29';
+  const APP_VER = '30';
   const DEFAULT_WA_PHONE = '905374709906';
 
   /* #36 Inline SVG İkon Seti (FontAwesome CDN kaldırıldı) */
@@ -98,7 +98,7 @@
     activeGender: 'Tümü',
     activeAccord: 'Tümü',
     activeMl: 'Tümü',
-    activeSort: 'default',
+    activeSort: 'az',
     onlyFavorites: false,
     visibleLimit: 24,
     lastFilterSig: '',
@@ -396,7 +396,8 @@
       <button type="button" class="bio-btn bio-hot" data-action="bio-deals">❄ En Yüksek İndirimler</button>
       <button type="button" class="bio-btn" data-action="bio-bestsellers">🔥 En Çok Satanlar</button>
       <button type="button" class="bio-btn" data-action="open-advisor">✨ Bana Koku Öner</button>
-      <button type="button" class="bio-btn" data-action="toggle-fav-filter">♥ Favorilerim (${STATE.favorites.length})</button>`;
+      <button type="button" class="bio-btn" data-action="toggle-fav-filter">♥ Favorilerim (${STATE.favorites.length})</button>
+      ${isStandalone() ? '' : '<button type="button" class="bio-btn" data-action="open-pwa-install">📲 Uygulamayı Yükle</button>'}`;
   }
 
   /* --- ÜST BAR & FOOTER (#26, #45) --- */
@@ -433,7 +434,8 @@
       fLinks.innerHTML = `
         <a href="${buildWhatsAppUrl('Merhaba, MIREVÉ | PARFUM hakkında bilgi almak istiyorum.')}" target="_blank" rel="noopener noreferrer" class="btn btn-wa">${SVG.wa} WhatsApp Hattı</a>
         <button type="button" class="btn btn-ig" data-action="general-ig">${SVG.ig} Instagram DM</button>
-        <button type="button" class="btn btn-subtle" data-action="open-advisor">${SVG.wand} Koku Danışmanı</button>`;
+        <button type="button" class="btn btn-subtle" data-action="open-advisor">${SVG.wand} Koku Danışmanı</button>
+        ${isStandalone() ? '' : '<button type="button" class="btn btn-subtle" data-action="open-pwa-install">📲 Uygulamayı Yükle</button>'}`;
     }
   }
   STATE.renderHeader = renderHeader;
@@ -1073,6 +1075,46 @@
     });
   }
 
+  /* --- #41 PWA & iOS UYGULAMA YÜKLEME REHBERİ --- */
+  let deferredInstallPrompt = null;
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+  });
+
+  function isStandalone() {
+    return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  }
+
+  async function handlePwaInstall() {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      try { await deferredInstallPrompt.userChoice; } catch (e) {}
+      deferredInstallPrompt = null;
+      return;
+    }
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const body = document.getElementById('pwa-install-body');
+    if (!body) return;
+    if (isIOS) {
+      body.innerHTML = `
+        <p style="margin:0 0 10px;">iPhone / iPad cihazlarda Apple gereği yükleme işlemi Safari üzerinden 2 adımda yapılır:</p>
+        <div class="form-section" style="gap:8px;margin-bottom:10px;">
+          <div><b>1. Adım:</b> Safari ekranının altındaki <b>Paylaş (⬆️)</b> simgesine dokunun.</div>
+          <div><b>2. Adım:</b> Açılan menüde aşağı kaydırıp <b>"Ana Ekrana Ekle" (➕)</b> seçeneğine dokunun ve <b>Ekle</b> deyin.</div>
+        </div>
+        <p style="margin:0;font-size:11.5px;color:#6e5547;">Not: Instagram/WhatsApp içinden açtıysanız önce sağ alttaki pusula ikonuyla <b>Safari'de Aç</b> yapın.</p>`;
+    } else {
+      body.innerHTML = `
+        <p style="margin:0 0 10px;">MIREVÉ | PARFUM kataloğunu telefonunuza uygulama olarak eklemek için:</p>
+        <div class="form-section" style="gap:8px;">
+          <div><b>1. Adım:</b> Tarayıcının sağ üstündeki <b>⋮ (Menü)</b> simgesine dokunun.</div>
+          <div><b>2. Adım:</b> <b>"Ana ekrana ekle"</b> veya <b>"Uygulamayı yükle"</b> seçeneğine dokunun.</div>
+        </div>`;
+    }
+    document.getElementById('pwa-install-dialog').showModal();
+  }
+
   /* --- #29 MERKEZİ EVENT DELEGATION (ZERO INLINE ONCLICK) --- */
   function bindEvents() {
     // Backdrop click + Aşağı sürükleyerek kapatma (Swipe-to-Close)
@@ -1229,9 +1271,9 @@
         render();
       } else if (act === 'reset-filters') {
         STATE.searchQuery = ''; STATE.activeBrand = 'Tümü'; STATE.activeGender = 'Tümü';
-        STATE.activeAccord = 'Tümü'; STATE.activeMl = 'Tümü'; STATE.onlyFavorites = false; STATE.activeSort = 'default';
+        STATE.activeAccord = 'Tümü'; STATE.activeMl = 'Tümü'; STATE.onlyFavorites = false; STATE.activeSort = 'az';
         const inp = document.getElementById('search-input'); if (inp) inp.value = '';
-        const ss = document.getElementById('sort-select'); if (ss) ss.value = 'default';
+        const ss = document.getElementById('sort-select'); if (ss) ss.value = 'az';
         render();
       } else if (act === 'bio-deals') {
         STATE.activeSort = 'discount-desc';
@@ -1243,6 +1285,8 @@
         const ss = document.getElementById('sort-select'); if (ss) ss.value = 'default';
         render();
         document.getElementById('content-area')?.scrollIntoView({ behavior: 'smooth' });
+      } else if (act === 'open-pwa-install') {
+        handlePwaInstall();
       } else if (act === 'open-advisor') {
         document.getElementById('advisor-dialog').showModal();
       } else if (act === 'run-advisor') {
