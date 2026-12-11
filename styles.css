@@ -293,17 +293,24 @@ main.main-wrap { position: relative; z-index: 10; padding-top: 14px; }
 .promo-countdown {
   order: -1;
   background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(251, 191, 36, 0.35);
-  border-radius: 12px; padding: 8px 13px;
+  border-radius: 12px; padding: 7px 11px;
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   flex-shrink: 0;
 }
 @media (min-width: 768px) {
   .promo-countdown {
-    order: 1; display: block; text-align: right;
+    order: 1; display: block; text-align: right; padding: 8px 14px;
   }
 }
-.promo-cd-label { display: block; font-size: 9px; text-transform: uppercase; letter-spacing: 0.14em; color: #fcd34d; font-weight: 700; }
-.promo-cd-val { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 800; font-size: 13.5px; color: #fff; letter-spacing: 0.06em; }
+.promo-cd-label {
+  display: block; font-size: 9px; text-transform: uppercase; letter-spacing: 0.1em;
+  color: #fcd34d; font-weight: 800; white-space: nowrap; flex-shrink: 0;
+}
+.promo-cd-val {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-weight: 800; font-size: clamp(11.5px, 3.1vw, 13.5px);
+  color: #fff; letter-spacing: 0.02em; white-space: nowrap;
+}
 
 /* #80 Instagram Biyografi Hızlı Kısayol Çubuğu */
 .bio-shortcuts {
@@ -724,3 +731,17 @@ footer.site-footer {
 .detail-desc {
   margin: 8px 0 0; font-size: 12.5px; color: #4a3529; line-height: 1.45; text-align: center;
 }
+/* Kompakt Tek Sembollü Filtre Çubuğu */
+.filter-compact-bar { display: flex; align-items: center; gap: 8px; }
+.filter-toggle-btn { position: relative; flex-shrink: 0; width: 42px; min-height: 42px; }
+.filter-toggle-btn.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.filter-badge-dot {
+  position: absolute; top: 6px; right: 6px; width: 8px; height: 8px;
+  border-radius: 50%; background: #dc2626; border: 1.5px solid #fff;
+}
+.advanced-filters-drawer {
+  display: flex; flex-direction: column; gap: 8px;
+  padding-top: 8px; border-top: 1px dashed var(--border);
+}
+.filter-drawer-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+@media (min-width: 640px) { .filter-drawer-grid { grid-template-columns: repeat(3, 1fr); } }

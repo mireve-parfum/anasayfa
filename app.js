@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  const APP_VER = '33';
+  const APP_VER = '34';
   const DEFAULT_WA_PHONE = '905374709906';
 
   /* #36 Inline SVG İkon Seti (FontAwesome CDN kaldırıldı) */
@@ -361,7 +361,7 @@
         ${c.targetDate ? `
         <div class="promo-countdown">
           <span class="promo-cd-label">Kampanya Bitiş</span>
-          <div id="ny-countdown" class="promo-cd-val">--g : --s : --d : --sn</div>
+          <div id="ny-countdown" class="promo-cd-val">--g:--s:--d:--sn</div>
         </div>` : ''}
       </div>`;
     startCountdown(c.targetDate);
@@ -382,7 +382,7 @@
       const h = Math.floor((diff % 86400000) / 3600000);
       const m = Math.floor((diff % 3600000) / 60000);
       const s = Math.floor((diff % 60000) / 1000);
-      el.textContent = `${String(d).padStart(2,'0')}g : ${String(h).padStart(2,'0')}s : ${String(m).padStart(2,'0')}d : ${String(s).padStart(2,'0')}sn`;
+      el.textContent = `${String(d).padStart(2,'0')}g:${String(h).padStart(2,'0')}s:${String(m).padStart(2,'0')}d:${String(s).padStart(2,'0')}sn`;
     };
     tick();
     countdownTimer = setInterval(tick, 1000);
@@ -584,6 +584,11 @@
     renderSearchSuggests();
     renderActiveFiltersBar();
     renderBioShortcuts();
+    const dot = document.getElementById('filter-badge-dot');
+    if (dot) {
+      const hasAdv = STATE.activeBrand !== 'Tümü' || STATE.activeMl !== 'Tümü' || STATE.activeSort !== 'az';
+      dot.classList.toggle('hidden', !hasAdv);
+    }
   }
 
   /* #68 Arama Geçmişi & Popüler Aramalar */
@@ -1296,6 +1301,14 @@
         runAdvisor();
       } else if (act === 'web-share') {
         webShareProduct(id);
+      } else if (act === 'toggle-filters') {
+        const drw = document.getElementById('advanced-filters-drawer');
+        if (drw) {
+          const willOpen = drw.classList.contains('hidden');
+          drw.classList.toggle('hidden', !willOpen);
+          btn.classList.toggle('active', willOpen);
+          btn.setAttribute('aria-expanded', String(willOpen));
+        }
       } else if (act === 'focus-search') {
         const inp = document.getElementById('search-input');
         if (inp) { inp.scrollIntoView({ behavior: 'smooth', block: 'center' }); inp.focus(); }

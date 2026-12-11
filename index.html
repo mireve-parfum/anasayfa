@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./styles.css?v=33">
+<link rel="stylesheet" href="./styles.css?v=34">
 <script type="application/ld+json" id="jsonld-store">{}</script>
 </head>
 <body>
@@ -91,31 +91,40 @@
     <div class="kpi-card"><div><span class="kpi-label">Toplam Değer</span><span id="stat-value" class="kpi-val">₺0</span></div></div>
   </section>
 
-  <!-- ARAMA & FİLTRE PANELİ -->
+  <!-- ARAMA & FİLTRE PANELİ (Kompakt Tek Sembollü Filtre) -->
   <section class="filter-box" id="filter-panel">
-    <div class="filter-top-row">
-      <div class="search-wrap">
+    <div class="filter-compact-bar">
+      <div class="search-wrap" style="flex:1;min-width:0;">
         <span class="search-icon" id="search-icon-slot"></span>
-        <input type="search" id="search-input" class="input-field" placeholder="Marka, parfüm veya nota (vanilya, ud, ciceksi, bergamot) ara..." autocomplete="off">
+        <input type="search" id="search-input" class="input-field" placeholder="Marka, parfüm veya nota ara..." autocomplete="off">
         <button type="button" id="search-clear-btn" class="search-clear-btn hidden" data-action="clear-search" title="Temizle">✕</button>
       </div>
-      <select id="brand-filter-select" class="input-field" title="Marka Filtresi">
-        <option value="Tümü">Tüm Markalar</option>
-      </select>
-      <select id="sort-select" class="input-field" title="Sıralama">
-        <option value="az" selected>Sırala: A'dan Z'ye (Alfabetik)</option>
-        <option value="default">Sırala: Önerilen</option>
-        <option value="price-asc">Fiyat: Artan</option>
-        <option value="price-desc">Fiyat: Azalan</option>
-        <option value="discount-desc">İndirim: En Yüksek</option>
-      </select>
-      <select id="ml-select" class="input-field" title="Hacim (ml) Filtresi">
-        <option value="Tümü">Tüm Hacimler</option>
-      </select>
+      <button type="button" id="toggle-filters-btn" class="btn btn-subtle btn-icon filter-toggle-btn" data-action="toggle-filters" aria-expanded="false" title="Filtrele ve Sırala">
+        <svg class="svg-ic" style="width:18px;height:18px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="9" cy="6" r="2.2" fill="currentColor"/><circle cx="15" cy="12" r="2.2" fill="currentColor"/><circle cx="10" cy="18" r="2.2" fill="currentColor"/></svg>
+        <span id="filter-badge-dot" class="filter-badge-dot hidden"></span>
+      </button>
     </div>
 
-    <!-- #68 Arama Geçmişi & Popüler Aramalar -->
-    <div id="search-suggest-row" class="search-suggest"></div>
+    <!-- Açılır / Kapanır Filtre & Sıralama Çekmecesi -->
+    <div id="advanced-filters-drawer" class="advanced-filters-drawer hidden">
+      <div class="filter-drawer-grid">
+        <select id="brand-filter-select" class="input-field" title="Marka Filtresi">
+          <option value="Tümü">Tüm Markalar</option>
+        </select>
+        <select id="sort-select" class="input-field" title="Sıralama">
+          <option value="az" selected>Sırala: A'dan Z'ye (Alfabetik)</option>
+          <option value="default">Sırala: Önerilen</option>
+          <option value="price-asc">Fiyat: Artan</option>
+          <option value="price-desc">Fiyat: Azalan</option>
+          <option value="discount-desc">İndirim: En Yüksek</option>
+        </select>
+        <select id="ml-select" class="input-field" title="Hacim (ml) Filtresi">
+          <option value="Tümü">Tüm Hacimler</option>
+        </select>
+      </div>
+      <!-- #68 Arama Geçmişi & Popüler Aramalar -->
+      <div id="search-suggest-row" class="search-suggest"></div>
+    </div>
 
     <!-- Cinsiyet + Favoriler + #66 Akor Kürasyonları (#44 Scroll Fade) -->
     <div class="scroll-fade-wrap">
@@ -321,7 +330,7 @@
 <dialog id="admin-diff-dialog" class="app-dialog sm"></dialog>
 <dialog id="admin-share-dialog" class="app-dialog sm"></dialog>
 
-<script src="./snow.js?v=33" defer></script>
-<script src="./app.js?v=33" defer></script>
+<script src="./snow.js?v=34" defer></script>
+<script src="./app.js?v=34" defer></script>
 </body>
 </html>
