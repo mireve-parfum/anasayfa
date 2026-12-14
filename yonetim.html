@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./styles.css?v=35">
+<link rel="stylesheet" href="./styles.css?v=36">
 </head>
 <body>
 
@@ -35,7 +35,7 @@
 <!-- YÖNETİCİ TEMA ÇUBUĞU -->
 <div id="design-studio-bar" class="hidden">
   <div class="container studio-inner">
-    <span style="font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#fcd34d;">3 Vitrin Tasarımı:</span>
+    <span style="font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#fcd34d;">3 Vitrin Tasarımı:</span>
     <div id="arch-switcher-pills" class="studio-pills no-scrollbar"></div>
   </div>
 </div>
@@ -44,16 +44,16 @@
 <div id="admin-banner" class="hidden">
   <div class="container admin-banner-inner">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-      <span style="background:#f59e0b;color:#2c1e16;font-weight:800;padding:2px 8px;border-radius:6px;font-size:10px;">YÖNETİCİ MODU</span>
-      <span id="publish-status" style="font-size:11px;opacity:.9;">Değişiklikler için "Canlıya Yayınla" butonuna basın.</span>
+      <span style="background:#f59e0b;color:#2c1e16;font-weight:800;padding:2px 8px;border-radius:6px;font-size:12px;">YÖNETİCİ MODU</span>
+      <span id="publish-status" style="font-size:12px;opacity:.9;">Değişiklikler için "Canlıya Yayınla" butonuna basın.</span>
     </div>
     <div class="admin-actions">
-      <button type="button" class="btn btn-subtle" style="min-height:30px;font-size:11px;" data-action="admin-open-bulk-price">Toplu Fiyat</button>
-      <button type="button" class="btn btn-subtle" style="min-height:30px;font-size:11px;" data-action="admin-check-dups">Yinelenen Kontrol</button>
-      <button type="button" class="btn btn-subtle" style="min-height:30px;font-size:11px;" data-action="admin-backup">Yedek İndir</button>
-      <button type="button" class="btn btn-subtle" style="min-height:30px;font-size:11px;" data-action="admin-open-settings">Ayarlar</button>
-      <button type="button" id="btn-publish" class="btn btn-wa" style="min-height:30px;font-size:11px;" data-action="admin-open-diff">Canlıya Yayınla</button>
-      <button type="button" class="btn btn-danger" style="min-height:30px;font-size:11px;" data-action="admin-exit">Çıkış</button>
+      <button type="button" class="btn btn-subtle" style="min-height:30px;font-size:12px;" data-action="admin-open-bulk-price">Toplu Fiyat</button>
+      <button type="button" class="btn btn-subtle" style="min-height:30px;font-size:12px;" data-action="admin-check-dups">Yinelenen Kontrol</button>
+      <button type="button" class="btn btn-subtle" style="min-height:30px;font-size:12px;" data-action="admin-backup">Yedek İndir</button>
+      <button type="button" class="btn btn-subtle" style="min-height:30px;font-size:12px;" data-action="admin-open-settings">Ayarlar</button>
+      <button type="button" id="btn-publish" class="btn btn-wa" style="min-height:30px;font-size:12px;" data-action="admin-open-diff">Canlıya Yayınla</button>
+      <button type="button" class="btn btn-danger" style="min-height:30px;font-size:12px;" data-action="admin-exit">Çıkış</button>
     </div>
   </div>
 </div>
@@ -67,7 +67,9 @@
   <section id="campaign-banner-slot"></section>
 
   <!-- INSTAGRAM BİYOGRAFİ HIZLI KISAYOLLARI (#80) -->
-  <div id="bio-shortcuts" class="bio-shortcuts no-scrollbar"></div>
+  <div class="scroll-fade-wrap bio-wrap">
+    <div id="bio-shortcuts" class="bio-shortcuts no-scrollbar"></div>
+  </div>
 
   <!-- YÖNETİCİ KPI KARTLARI -->
   <section id="kpi-section" class="kpi-grid hidden">
@@ -142,7 +144,9 @@
   <!-- #55 Son İncelenenler Şeridi -->
   <section id="recent-section" class="recent-section hidden">
     <h2 class="section-heading">Son İnceledikleriniz</h2>
-    <div id="recent-row" class="recent-row no-scrollbar"></div>
+    <div class="scroll-fade-wrap">
+      <div id="recent-row" class="recent-row no-scrollbar"></div>
+    </div>
   </section>
 </main>
 
@@ -163,8 +167,8 @@
 <div id="compare-bar" class="hidden">
   <span id="compare-bar-text" style="font-weight:700;">0/2 Parfüm seçildi</span>
   <div style="display:flex;gap:6px;">
-    <button type="button" class="btn btn-subtle" style="min-height:30px;font-size:11px;" data-action="clear-compare">Temizle</button>
-    <button type="button" class="btn btn-accent" style="min-height:30px;font-size:11px;background:#fbbf24;color:#111;" data-action="open-compare">Karşılaştır</button>
+    <button type="button" class="btn btn-subtle" style="min-height:30px;font-size:12px;" data-action="clear-compare">Temizle</button>
+    <button type="button" class="btn btn-accent" style="min-height:30px;font-size:12px;background:#fbbf24;color:#111;" data-action="open-compare">Karşılaştır</button>
   </div>
 </div>
 
@@ -174,13 +178,13 @@
     <span class="cart-badge-num" id="cart-count">0</span>
     <div>
       <div style="font-size:12px;font-weight:800;color:#fde68a;">Sepetiniz</div>
-      <div style="font-size:11px;opacity:.85;" id="cart-subtotal">₺0</div>
+      <div style="font-size:12px;opacity:.9;" id="cart-subtotal">₺0</div>
     </div>
   </div>
   <div style="display:flex;align-items:center;gap:6px;">
-    <button type="button" class="btn btn-subtle" style="min-height:34px;font-size:11px;background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.2);" data-action="open-cart">Sepet</button>
-    <button type="button" class="btn btn-ig" style="min-height:34px;font-size:11px;" data-action="cart-ig"><span class="hide-sm">Instagram</span><span class="show-sm">IG</span></button>
-    <a id="bar-wa-direct" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-wa" style="min-height:34px;font-size:11px;">WhatsApp Sipariş</a>
+    <button type="button" class="btn btn-subtle" style="min-height:34px;font-size:12px;background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.2);" data-action="open-cart">Sepet</button>
+    <button type="button" class="btn btn-ig" style="min-height:34px;font-size:12px;" data-action="cart-ig"><span class="hide-sm">Instagram</span><span class="show-sm">IG</span></button>
+    <a id="bar-wa-direct" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-wa" style="min-height:34px;font-size:12px;">WhatsApp Sipariş</a>
   </div>
 </div>
 
@@ -284,7 +288,7 @@
   <div class="dialog-sheet">
     <div class="dialog-header">
       <h3 style="margin:0;font-size:16px;">🔒 Yönetici Girişi</h3>
-      <a href="./" class="btn btn-subtle" style="min-height:32px;font-size:11px;">Mağazaya Dön</a>
+      <a href="./" class="btn btn-subtle" style="min-height:32px;font-size:12px;">Mağazaya Dön</a>
     </div>
     <div class="dialog-body">
       <form id="admin-login-form" style="display:flex;flex-direction:column;gap:10px;" autocomplete="off">
@@ -294,11 +298,11 @@
           <div><label class="form-label" for="login-gh-repo">Depo (Repo) Adı</label><input id="login-gh-repo" class="input-field" required placeholder="ornek: mireve" autocapitalize="off" spellcheck="false"></div>
         </div>
         <div><label class="form-label" for="login-gh-token">GitHub Personal Access Token</label><input type="password" id="login-gh-token" class="input-field" required placeholder="github_pat_..." autocomplete="off" spellcheck="false"></div>
-        <label style="display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:700;cursor:pointer;">
+        <label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;cursor:pointer;">
           <input type="checkbox" id="login-gh-session" checked style="width:15px;height:15px;">
           <span>Token'ı sadece bu oturumda tut (sessionStorage — sekme kapanınca silinir)</span>
         </label>
-        <p id="login-persist-warning" class="hidden" style="margin:0;font-size:11px;color:#78350f;line-height:1.45;background:#fef3c7;padding:8px 10px;border-radius:10px;"><b>Uyarı:</b> Token bu cihazın tarayıcısında (localStorage) kalıcı olarak saklanacak. Bu cihaza erişen herkes veya sayfada çalışabilecek bir betik token'ı okuyabilir. Yalnızca kişisel, güvendiğiniz bir cihazda kullanın ve token'ı yalnız bu depo için <b>Contents: Read and write</b> yetkisiyle sınırlayın.</p>
+        <p id="login-persist-warning" class="hidden" style="margin:0;font-size:12px;color:#78350f;line-height:1.45;background:#fef3c7;padding:8px 10px;border-radius:10px;"><b>Uyarı:</b> Token bu cihazın tarayıcısında (localStorage) kalıcı olarak saklanacak. Bu cihaza erişen herkes veya sayfada çalışabilecek bir betik token'ı okuyabilir. Yalnızca kişisel, güvendiğiniz bir cihazda kullanın ve token'ı yalnız bu depo için <b>Contents: Read and write</b> yetkisiyle sınırlayın.</p>
         <p id="admin-login-error" class="hidden" role="alert" style="margin:0;font-size:12px;color:#dc2626;font-weight:700;line-height:1.45;"></p>
         <button type="submit" id="admin-login-submit" class="btn btn-accent" style="width:100%;">Doğrula ve Giriş Yap</button>
       </form>
@@ -325,7 +329,8 @@
 <dialog id="admin-diff-dialog" class="app-dialog sm"></dialog>
 <dialog id="admin-share-dialog" class="app-dialog sm"></dialog>
 
-<script src="./snow.js?v=35" defer></script>
-<script src="./app.js?v=35" defer></script>
+<script src="./snow.js?v=36" defer></script>
+<script src="./strip-scroll.js?v=36" defer></script>
+<script src="./app.js?v=36" defer></script>
 </body>
 </html>

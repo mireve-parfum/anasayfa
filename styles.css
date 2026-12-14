@@ -294,23 +294,32 @@ main.main-wrap { position: relative; z-index: 10; padding-top: 14px; }
   order: -1;
   background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(251, 191, 36, 0.35);
   border-radius: 12px; padding: 7px 11px;
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  display: flex; flex-direction: column; align-items: stretch; gap: 6px;
   flex-shrink: 0;
 }
+.promo-countdown .cd-unit { flex: 1 1 0; }
+@media (min-width: 768px) { .promo-countdown .cd-unit { flex: 0 0 auto; } }
 @media (min-width: 768px) {
   .promo-countdown {
     order: 1; display: block; text-align: right; padding: 8px 14px;
   }
+  .promo-cd-label { margin-bottom: 5px; }
 }
 .promo-cd-label {
-  display: block; font-size: 9px; text-transform: uppercase; letter-spacing: 0.1em;
+  display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em;
   color: #fcd34d; font-weight: 800; white-space: nowrap; flex-shrink: 0;
 }
-.promo-cd-val {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-weight: 800; font-size: clamp(11.5px, 3.1vw, 13.5px);
-  color: #fff; letter-spacing: 0.02em; white-space: nowrap;
+.promo-cd-val { display: flex; gap: 6px; white-space: nowrap; }
+.cd-unit {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-width: 44px; padding: 4px 6px 3px; border-radius: 8px;
+  background: rgba(255, 255, 255, 0.10); border: 1px solid rgba(251, 191, 36, 0.28);
 }
+.cd-unit b {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-weight: 800; font-size: 17px; line-height: 1.1; color: #fff; font-variant-numeric: tabular-nums;
+}
+.cd-unit i { font-style: normal; font-size: 12px; font-weight: 700; color: #fcd34d; line-height: 1.2; }
 
 /* #80 Instagram Biyografi Hızlı Kısayol Çubuğu */
 .bio-shortcuts {
@@ -366,17 +375,39 @@ main.main-wrap { position: relative; z-index: 10; padding-top: 14px; }
 }
 .suggest-chip:hover { border-color: var(--accent); color: var(--accent); }
 
-/* #44 Yatay Kaydırma İpucu (Scroll Fade) */
-.scroll-fade-wrap { position: relative; }
-.scroll-fade-wrap::after {
-  content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 42px;
-  background: linear-gradient(90deg, transparent, var(--bg) 92%);
-  pointer-events: none;
+/* #44 Yatay Kaydırma İpucu: kenar solması (mask) + masaüstü ok düğmeleri (strip-scroll.js) */
+.scroll-fade-wrap { position: relative; --fade-l: 0px; --fade-r: 0px; --arrow-top: 50%; }
+.scroll-fade-wrap.can-left { --fade-l: 44px; }
+.scroll-fade-wrap.can-right { --fade-r: 44px; }
+.scroll-fade-wrap > .chips-row, .scroll-fade-wrap > .story-row,
+.scroll-fade-wrap > .bio-shortcuts, .scroll-fade-wrap > .recent-row {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent 100%);
+  overscroll-behavior-x: contain;
 }
-.filter-box .scroll-fade-wrap::after {
-  background: linear-gradient(90deg, transparent, var(--surface-solid) 92%);
+.scroll-fade-wrap.bio-wrap { margin-bottom: 12px; }
+.scroll-fade-wrap.bio-wrap > .bio-shortcuts { margin-bottom: 0; padding: 2px 2px 8px; }
+nav.brand-nav { --arrow-top: 33px; }
+.is-dragging { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+.is-dragging * { pointer-events: none; }
+.strip-arrow {
+  display: none; position: absolute; top: var(--arrow-top); transform: translateY(-50%);
+  width: 32px; height: 32px; padding: 0; border-radius: 50%; z-index: 3;
+  align-items: center; justify-content: center;
+  background: var(--surface-solid); color: var(--text);
+  border: 1px solid var(--border-strong); box-shadow: 0 3px 10px rgba(38, 26, 20, 0.18);
+  transition: opacity 0.18s ease, background-color 0.15s ease, color 0.15s ease;
 }
-.chips-row { display: flex; gap: 6px; overflow-x: auto; padding-right: 34px; align-items: center; }
+.strip-arrow.prev { left: 0; }
+.strip-arrow.next { right: 0; }
+.strip-arrow:disabled { opacity: 0; pointer-events: none; }
+@media (hover: hover) and (pointer: fine) {
+  .scroll-fade-wrap.has-overflow > .strip-arrow { display: inline-flex; }
+  .scroll-fade-wrap > .chips-row, .scroll-fade-wrap > .story-row,
+  .scroll-fade-wrap > .bio-shortcuts, .scroll-fade-wrap > .recent-row { cursor: grab; }
+  .strip-arrow:not(:disabled):hover { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+}
+.chips-row { display: flex; gap: 6px; overflow-x: auto; padding: 2px 12px 2px 2px; align-items: center; }
 .chip {
   display: inline-flex; align-items: center; gap: 5px;
   padding: 6px 13px; border-radius: 999px; font-size: 12px; font-weight: 700;
@@ -404,7 +435,7 @@ main.main-wrap { position: relative; z-index: 10; padding-top: 14px; }
 
 /* Marka Story Balonları (<nav>) */
 nav.brand-nav { margin-bottom: 12px; }
-.story-row { display: flex; gap: 10px; overflow-x: auto; padding: 4px 36px 6px 2px; }
+.story-row { display: flex; gap: 10px; overflow-x: auto; padding: 4px 12px 6px 2px; }
 .story-btn {
   display: flex; flex-direction: column; align-items: center; gap: 4px;
   background: none; border: none; padding: 0; min-width: 64px; color: var(--text);
@@ -511,7 +542,7 @@ nav.brand-nav { margin-bottom: 12px; }
 /* #9 Fiyat Etiketi Vurgusu */
 .p-price-wrap { margin-top: auto; padding-top: 6px; display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; }
 .p-price { font-size: clamp(1rem, 1.8vw, 1.18rem); font-weight: 900; color: var(--price-color); letter-spacing: -0.02em; }
-.p-market { font-size: 11px; color: var(--muted); opacity: 0.62; text-decoration: line-through; }
+.p-market { font-size: 11px; color: var(--muted); opacity: 0.85; text-decoration: line-through; }
 
 .p-actions { display: flex; gap: 6px; margin-top: 8px; }
 .p-actions .btn { flex: 1; min-height: 36px; font-size: 11.5px; padding: 0 8px; }
@@ -639,7 +670,7 @@ dialog.app-dialog[open] .dialog-sheet {
 .pyramid-tier.top { margin: 0 14%; }
 .pyramid-tier.mid { margin: 0 6%; }
 .pyramid-tier.base { margin: 0; }
-.pyramid-label { font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; opacity: 0.7; margin-bottom: 4px; }
+.pyramid-label { font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; opacity: 0.9; margin-bottom: 4px; }
 .note-chips { display: flex; flex-wrap: wrap; gap: 5px; }
 /* #64 Tıklanabilir Nota Etiketleri */
 .note-tag {
@@ -677,7 +708,7 @@ footer.site-footer {
 .footer-brand { font-family: var(--font-head); font-size: 18px; font-weight: 700; letter-spacing: 0.18em; }
 .footer-sub { font-size: 12px; color: var(--muted); margin: 4px 0 12px; }
 .footer-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-.footer-copy { font-size: 11px; color: var(--muted); opacity: 0.75; }
+.footer-copy { font-size: 11px; color: var(--muted); }
 
 /* #87 Toast Bildirimi */
 #app-toast {
@@ -745,3 +776,35 @@ footer.site-footer {
 }
 .filter-drawer-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
 @media (min-width: 640px) { .filter-drawer-grid { grid-template-columns: repeat(3, 1fr); } }
+
+::placeholder { color: var(--muted); opacity: 0.8; }
+
+/* ================= TELEFON: üst bar sıkıştırma, okunur küçük yazılar ================= */
+@media (max-width: 640px) {
+  header.site-header { padding: 8px 0; }
+  .header-inner { gap: 6px; }
+  .brand-lockup { gap: 8px; flex: 1 1 auto; }
+  .brand-mark { width: 36px; height: 36px; font-size: 18px; }
+  .brand-title { font-size: 15px; letter-spacing: 0.06em; overflow: visible; text-overflow: clip; }
+  .brand-sub { font-size: 12px; letter-spacing: 0; }
+  .header-actions { gap: 4px; }
+  .header-actions .btn { min-height: 40px; }
+  .header-actions .btn-icon, .header-actions .btn:not(.btn-accent) { padding: 0 10px; }
+  .header-actions .btn-icon { width: 40px; padding: 0; }
+  /* Gizli hızlı arama düğmesi yer kaplamasın; görününce başlık yine sığsın */
+  #sticky-mini-search:not(.visible) { display: none; }
+  .header-inner:has(#sticky-mini-search.visible) .brand-mark { display: none; }
+
+  .badge-pill, .badge-season, .promo-badge-gold, .promo-badge-soft, .suggest-chip, .af-tag, .af-reset,
+  .p-brand, .p-meta, .p-market, .story-label, .chip-accord, .kpi-label, .footer-copy,
+  .note-tag, .trust-item, .pyramid-label, .form-label, .results-meta, .active-filters-bar, .search-suggest { font-size: 12px; }
+  .p-brand { letter-spacing: 0.1em; }
+  .promo-cd-label { font-size: 12px; }
+  .p-actions .btn, .p-admin-row .btn { font-size: 12px; }
+  .story-label { max-width: 72px; }
+  .cd-unit b { font-size: 18px; }
+}
+@media (max-width: 380px) {
+  .brand-title { font-size: 14px; letter-spacing: 0.04em; }
+  .brand-sub { display: none; }
+}

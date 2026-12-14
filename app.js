@@ -365,7 +365,7 @@
         ${c.targetDate ? `
         <div class="promo-countdown">
           <span class="promo-cd-label">Kampanya Bitiş</span>
-          <div id="ny-countdown" class="promo-cd-val">--g:--s:--d:--sn</div>
+          <div id="ny-countdown" class="promo-cd-val" role="timer" aria-label="Kampanya bitişine kalan süre"><span class="cd-unit"><b>--</b><i>gün</i></span><span class="cd-unit"><b>--</b><i>sa</i></span><span class="cd-unit"><b>--</b><i>dk</i></span><span class="cd-unit"><b>--</b><i>sn</i></span></div>
         </div>` : ''}
       </div>`;
     startCountdown(c.targetDate);
@@ -386,7 +386,10 @@
       const h = Math.floor((diff % 86400000) / 3600000);
       const m = Math.floor((diff % 3600000) / 60000);
       const s = Math.floor((diff % 60000) / 1000);
-      el.textContent = `${String(d).padStart(2,'0')}g:${String(h).padStart(2,'0')}s:${String(m).padStart(2,'0')}d:${String(s).padStart(2,'0')}sn`;
+      const pad = n => String(n).padStart(2, '0');
+      el.innerHTML = [[d, 'gün'], [h, 'sa'], [m, 'dk'], [s, 'sn']]
+        .map(([v, l]) => `<span class="cd-unit"><b>${pad(v)}</b><i>${l}</i></span>`).join('');
+      el.setAttribute('aria-label', `Kampanya bitişine kalan süre: ${d} gün ${h} saat ${m} dakika`);
     };
     tick();
     countdownTimer = setInterval(tick, 1000);
@@ -575,7 +578,7 @@
       pool.forEach(p => { if (!brandFirstImg[p.brand]) brandFirstImg[p.brand] = safeImg(p.img); });
       nav.innerHTML = `<div class="story-row no-scrollbar">
         <button type="button" class="story-btn ${STATE.activeBrand === 'Tümü' ? 'active' : ''}" data-action="set-brand" data-val="Tümü">
-          <span class="story-ring" style="font-weight:800;font-size:11px;">TÜMÜ</span>
+          <span class="story-ring" style="font-weight:800;font-size:12px;">TÜMÜ</span>
           <span class="story-label">Tümü</span>
         </button>
         ${brands.map(b => `
@@ -773,7 +776,7 @@
         <img src="${safeImg(p.img)}" alt="${esc(p.name)}" loading="lazy" decoding="async">
         <div class="recent-card-body">
           <div class="p-brand">${esc(p.brand)}</div>
-          <div style="font-weight:700;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.name)}</div>
+          <div style="font-weight:700;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.name)}</div>
           <div style="font-weight:800;font-size:12px;color:var(--price-color);">₺${p.price.toLocaleString('tr-TR')}</div>
         </div>
       </div>`).join('');
@@ -796,7 +799,7 @@
     const splitNotes = str => String(str || '').split(/[,•]/).map(s => s.trim()).filter(Boolean);
     const renderNoteTags = arr => arr.length
       ? arr.map(n => `<button type="button" class="note-tag" data-action="search-note" data-val="${esc(n)}">${esc(n)}</button>`).join('')
-      : '<span style="font-size:11px;opacity:.6;">Belirtilmedi</span>';
+      : '<span style="font-size:12px;opacity:.6;">Belirtilmedi</span>';
 
     /* #57 Benzer Parfümler */
     const similar = getVisiblePool()
@@ -809,7 +812,7 @@
         <div class="sheet-handle"></div>
         <div class="dialog-header" style="background:${th.header};color:#fff;border-bottom:none;">
           <div style="min-width:0;">
-            <div style="font-size:10px;letter-spacing:.18em;text-transform:uppercase;opacity:.85;font-weight:700;">${esc(p.brand)} • ${esc(p.gender)}</div>
+            <div style="font-size:12px;letter-spacing:.18em;text-transform:uppercase;opacity:.85;font-weight:700;">${esc(p.brand)} • ${esc(p.gender)}</div>
             <h3 class="editorial-font" style="margin:2px 0 0;font-size:20px;line-height:1.2;">${esc(p.name)}</h3>
           </div>
           <div style="display:flex;gap:6px;flex-shrink:0;">
@@ -859,9 +862,9 @@
                 <button type="button" class="similar-card" data-action="open-detail" data-id="${s.id}">
                   <img src="${safeImg(s.img)}" alt="${esc(s.name)}" loading="lazy" decoding="async">
                   <div style="padding:6px;">
-                    <div class="p-brand" style="font-size:9px;">${esc(s.brand)}</div>
-                    <div style="font-weight:700;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(s.name)}</div>
-                    <div style="font-weight:800;font-size:11px;color:${th.accent};">₺${s.price.toLocaleString('tr-TR')}</div>
+                    <div class="p-brand" style="font-size:12px;">${esc(s.brand)}</div>
+                    <div style="font-weight:700;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(s.name)}</div>
+                    <div style="font-weight:800;font-size:12px;color:${th.accent};">₺${s.price.toLocaleString('tr-TR')}</div>
                   </div>
                 </button>`).join('')}
             </div>
@@ -955,9 +958,9 @@
       return `
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:#faf6f0;border:1px solid #eadccf;border-radius:12px;padding:8px 10px;">
           <div style="min-width:0;flex:1;">
-            <div class="p-brand" style="font-size:9px;">${esc(p.brand)}</div>
+            <div class="p-brand" style="font-size:12px;">${esc(p.brand)}</div>
             <div style="font-weight:700;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.name)}</div>
-            <div style="font-size:11px;color:#8f3822;font-weight:800;">₺${(p.price * c.qty).toLocaleString('tr-TR')}</div>
+            <div style="font-size:12px;color:#8f3822;font-weight:800;">₺${(p.price * c.qty).toLocaleString('tr-TR')}</div>
           </div>
           <div class="qty-ctrl">
             <button type="button" class="qty-btn" data-action="cart-qty" data-id="${p.id}" data-delta="-1">−</button>
@@ -1009,7 +1012,7 @@
         <div class="p-brand">${esc(p.brand)}</div>
         <div class="editorial-font" style="font-weight:700;font-size:15px;">${esc(p.name)}</div>
         <div style="font-weight:900;font-size:16px;color:var(--price-color);margin:4px 0;">₺${p.price.toLocaleString('tr-TR')}</div>
-        <div style="font-size:11.5px;line-height:1.6;color:#4a3529;">
+        <div style="font-size:12px;line-height:1.6;color:#4a3529;">
           <div><b>Cinsiyet:</b> ${esc(p.gender)}</div>
           <div><b>Hacim:</b> ${esc(p.ml)}</div>
           <div><b>Ton:</b> ${esc(p.tone)}</div>
@@ -1053,10 +1056,10 @@
         <div style="min-width:0;flex:1;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
             <span class="p-brand">${esc(p.brand)}</span>
-            <span style="background:#16a34a;color:#fff;font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;">%${pct} Uyumlu</span>
+            <span style="background:#16a34a;color:#fff;font-size:12px;font-weight:800;padding:2px 7px;border-radius:999px;">%${pct} Uyumlu</span>
           </div>
           <div style="font-weight:800;font-size:13px;">${esc(p.name)}</div>
-          <div style="font-size:11px;color:#5c4334;margin-top:2px;">${esc(reason)}</div>
+          <div style="font-size:12px;color:#5c4334;margin-top:2px;">${esc(reason)}</div>
           <div style="font-weight:800;font-size:12px;color:#8f3822;margin-top:2px;">₺${p.price.toLocaleString('tr-TR')}</div>
         </div>
       </div>`).join('');
@@ -1115,7 +1118,7 @@
           <div><b>1. Adım:</b> Safari ekranının altındaki <b>Paylaş (⬆️)</b> simgesine dokunun.</div>
           <div><b>2. Adım:</b> Açılan menüde aşağı kaydırıp <b>"Ana Ekrana Ekle" (➕)</b> seçeneğine dokunun ve <b>Ekle</b> deyin.</div>
         </div>
-        <p style="margin:0;font-size:11.5px;color:#6e5547;">Not: Instagram/WhatsApp içinden açtıysanız önce sağ alttaki pusula ikonuyla <b>Safari'de Aç</b> yapın.</p>`;
+        <p style="margin:0;font-size:12px;color:#6e5547;">Not: Instagram/WhatsApp içinden açtıysanız önce sağ alttaki pusula ikonuyla <b>Safari'de Aç</b> yapın.</p>`;
     } else {
       body.innerHTML = `
         <p style="margin:0 0 10px;">MIREVÉ | PARFUM kataloğunu telefonunuza uygulama olarak eklemek için:</p>

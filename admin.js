@@ -303,7 +303,7 @@
           <div class="form-section" style="background:#fffbeb;border-color:#fde68a;">
             <div style="font-weight:800;font-size:12.5px;">3. GitHub Canlı Yayın</div>
             <div style="font-size:12px;">Bağlı depo: <b>${esc(gh.owner)}/${esc(gh.repo)}</b> — Token saklama: <b>${gh.sessionOnly ? 'yalnız bu oturum (sessionStorage)' : 'bu cihazda kalıcı (localStorage)'}</b></div>
-            <div style="font-size:11px;color:#78350f;line-height:1.45;background:#fef3c7;padding:8px 10px;border-radius:10px;">
+            <div style="font-size:12px;color:#78350f;line-height:1.45;background:#fef3c7;padding:8px 10px;border-radius:10px;">
               Depo veya token değiştirmek için <b>Çıkış</b> yapıp yeniden giriş yapın; yeni token GitHub üzerinden doğrulanır.
               <b>Güvenlik İpucu (#85):</b> GitHub → Settings → Developer settings → <b>Fine-grained tokens</b> bölümünden <u>yalnızca bu depo</u> için <b>Contents: Read and write</b> yetkili token oluşturun.
             </div>
@@ -364,7 +364,7 @@
             <label class="form-label">Değişim Oranı (% — Örn: 10 veya -15)</label>
             <input type="number" id="bp-pct" required value="5" step="1" class="input-field">
           </div>
-          <p style="margin:0;font-size:11.5px;color:#6e5547;">Fiyatlar en yakın 5 TL'ye yuvarlanır (0 TL olan ürünler etkilenmez).</p>
+          <p style="margin:0;font-size:12px;color:#6e5547;">Fiyatlar en yakın 5 TL'ye yuvarlanır (0 TL olan ürünler etkilenmez).</p>
           <button type="submit" class="btn btn-accent" style="width:100%;">Tüm Ürünlere Uygula</button>
         </form>
       </div>`;
