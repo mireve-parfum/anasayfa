@@ -67,33 +67,149 @@
   }
 
   /* --- #84 TOKEN SAKLAMA ---
-     Varsayılan: yalnız sessionStorage (sekme kapanınca silinir).
-     localStorage yalnızca kullanıcı "sadece bu oturum" kutusunu kaldırırsa kullanılır. */
+     İki seçenek var, açık metin kalıcı saklama YOK:
+       (a) Yalnız oturum: çözülmüş/girilmiş token sessionStorage'da (sekme kapanınca silinir).
+       (b) Şifreli kasa: token, kullanıcının belirlediği şifreden PBKDF2-SHA-256 ile türetilen
+           AES-GCM-256 anahtarıyla şifrelenip localStorage'a yazılır. Şifre ve çözülmüş token
+           asla localStorage'a yazılmaz. */
   const GH_NAME_RE = /^[A-Za-z0-9._-]{1,100}$/;
+  const SESSION_TOKEN_KEY = 'pd_gh_token';      // yalnız sessionStorage
+  const LEGACY_PLAIN_KEY = 'pd_gh_token';       // eski düz localStorage kaydı (silinir)
+  const LEGACY_NOTE_KEY = 'pd_gh_legacy_note';  // app.js eski kaydı sildiyse bir kez bildir
+  const VAULT_KEY = 'pd_gh_vault';
+  const FAIL_KEY = 'pd_gh_vault_fail';          // yalnız { n, until } — sır içermez
+  const VAULT_VER = 1;
+  const KDF_ITER = 600000;
+  const KDF_ITER_MAX = 5000000;
+  const MIN_PASS = 8;
 
   function getGhCreds() {
     const owner = localStorage.getItem('pd_gh_owner') || '';
     const repo = localStorage.getItem('pd_gh_repo') || '';
-    const sessionOnly = localStorage.getItem('pd_gh_session_only') !== '0';
-    const token = sessionStorage.getItem('pd_gh_token') || (sessionOnly ? '' : (localStorage.getItem('pd_gh_token') || ''));
-    return { owner, repo, token, sessionOnly };
+    let token = '';
+    try { token = sessionStorage.getItem(SESSION_TOKEN_KEY) || ''; } catch (e) {}
+    return { owner, repo, token };
   }
 
-  function saveGhCreds(owner, repo, token, sessionOnly) {
+  function saveGhSession(owner, repo, token) {
     localStorage.setItem('pd_gh_owner', owner);
     localStorage.setItem('pd_gh_repo', repo);
-    localStorage.setItem('pd_gh_session_only', sessionOnly ? '1' : '0');
-    if (sessionOnly) {
-      sessionStorage.setItem('pd_gh_token', token);
-      localStorage.removeItem('pd_gh_token');
-    } else {
-      localStorage.setItem('pd_gh_token', token);
-      sessionStorage.removeItem('pd_gh_token');
-    }
+    sessionStorage.setItem(SESSION_TOKEN_KEY, token);
   }
 
   function clearGhToken() {
-    try { sessionStorage.removeItem('pd_gh_token'); localStorage.removeItem('pd_gh_token'); } catch (e) {}
+    try { sessionStorage.removeItem(SESSION_TOKEN_KEY); } catch (e) {}
+  }
+
+  /* Eski sürümlerden kalan açık metin token'ı ve ilgili bayrağı sil. Silindiyse true döner. */
+  function purgeLegacyPlainToken() {
+    let removed = false;
+    try {
+      if (localStorage.getItem(LEGACY_PLAIN_KEY) !== null) { localStorage.removeItem(LEGACY_PLAIN_KEY); removed = true; }
+      if (localStorage.getItem(LEGACY_NOTE_KEY) !== null) { localStorage.removeItem(LEGACY_NOTE_KEY); removed = true; }
+      localStorage.removeItem('pd_gh_session_only');
+    } catch (e) {}
+    return removed;
+  }
+
+  /* --- Şifreli kasa (Web Crypto) --- */
+  const te = new TextEncoder();
+  const td = new TextDecoder();
+  const cryptoOk = !!(window.crypto && crypto.subtle && window.isSecureContext !== false);
+
+  function toB64(u8) { let s = ''; for (let i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]); return btoa(s); }
+  function fromB64(b) { const s = atob(b); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+  function vaultAad(owner, repo) { return te.encode('mireve-gh-vault|v' + VAULT_VER + '|' + owner + '|' + repo); }
+
+  async function deriveVaultKey(pass, salt, iter) {
+    const base = await crypto.subtle.importKey('raw', te.encode(pass), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey(
+      { name: 'PBKDF2', hash: 'SHA-256', salt, iterations: iter },
+      base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  }
+
+  async function createVault(owner, repo, token, pass) {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await deriveVaultKey(pass, salt, KDF_ITER);
+    const ct = new Uint8Array(await crypto.subtle.encrypt(
+      { name: 'AES-GCM', iv, additionalData: vaultAad(owner, repo), tagLength: 128 }, key, te.encode(token)));
+    const rec = {
+      v: VAULT_VER, kdf: 'PBKDF2-SHA-256', iter: KDF_ITER, cipher: 'AES-GCM-256',
+      salt: toB64(salt), iv: toB64(iv), ct: toB64(ct), owner, repo, created: new Date().toISOString()
+    };
+    localStorage.setItem(VAULT_KEY, JSON.stringify(rec));
+    resetFails();
+  }
+
+  /* Geçerli bir kasa kaydı döndürür; yoksa null, bozuksa { corrupt: true } */
+  function readVault() {
+    let raw = null;
+    try { raw = localStorage.getItem(VAULT_KEY); } catch (e) { return null; }
+    if (!raw) return null;
+    try {
+      const r = JSON.parse(raw);
+      const ok = r && r.v === VAULT_VER && r.kdf === 'PBKDF2-SHA-256' &&
+        Number.isInteger(r.iter) && r.iter >= KDF_ITER && r.iter <= KDF_ITER_MAX &&
+        typeof r.salt === 'string' && fromB64(r.salt).length === 16 &&
+        typeof r.iv === 'string' && fromB64(r.iv).length === 12 &&
+        typeof r.ct === 'string' && fromB64(r.ct).length > 16 &&
+        GH_NAME_RE.test(r.owner || '') && GH_NAME_RE.test(r.repo || '');
+      return ok ? r : { corrupt: true };
+    } catch (e) { return { corrupt: true }; }
+  }
+
+  /* Doğru şifrede token'ı döndürür; yanlış şifrede (GCM etiket hatası) 'BAD_PASS' fırlatır */
+  async function openVault(rec, pass) {
+    const key = await deriveVaultKey(pass, fromB64(rec.salt), rec.iter);
+    try {
+      const pt = await crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: fromB64(rec.iv), additionalData: vaultAad(rec.owner, rec.repo), tagLength: 128 },
+        key, fromB64(rec.ct));
+      return td.decode(pt);
+    } catch (e) {
+      throw new Error('BAD_PASS');
+    }
+  }
+
+  function forgetVault() {
+    try { localStorage.removeItem(VAULT_KEY); localStorage.removeItem(FAIL_KEY); } catch (e) {}
+    clearGhToken();
+  }
+
+  /* --- Yanlış şifre sayacı: 3. hatadan sonra 2/4/8… sn, en çok 60 sn (yenilemede korunur) --- */
+  function readFails() {
+    try {
+      const f = JSON.parse(localStorage.getItem(FAIL_KEY) || 'null');
+      if (f && Number.isFinite(f.n) && Number.isFinite(f.until)) return f;
+    } catch (e) {}
+    return { n: 0, until: 0 };
+  }
+  function resetFails() { try { localStorage.removeItem(FAIL_KEY); } catch (e) {} }
+  function recordFail() {
+    const f = readFails();
+    const n = f.n + 1;
+    const delay = n >= 3 ? Math.min(60, Math.pow(2, n - 2)) : 0;
+    const rec = { n, until: Date.now() + delay * 1000 };
+    try { localStorage.setItem(FAIL_KEY, JSON.stringify(rec)); } catch (e) {}
+    return { n, delay };
+  }
+  function lockRemaining() { return Math.max(0, Math.ceil((readFails().until - Date.now()) / 1000)); }
+
+  /* --- Şifre gücü (yalnız uyarı; en az 8 karakter zorunlu) --- */
+  const COMMON_PASS = ['12345678', '123456789', '1234567890', 'password', 'password1', 'qwertyui', 'qwerty123', 'sifre123', 'şifre123', '11111111', '00000000', 'abcd1234', 'mireve123', 'parfum123'];
+  function passStrength(p) {
+    if (!p) return { level: 'none', msg: '' };
+    if (p.length < MIN_PASS) return { level: 'short', msg: 'En az ' + MIN_PASS + ' karakter gerekli (' + p.length + '/' + MIN_PASS + ').' };
+    const classes = [/[a-zçğıöşü]/, /[A-ZÇĞİÖŞÜ]/, /[0-9]/, /[^A-Za-z0-9çğıöşüÇĞİÖŞÜ]/].filter(r => r.test(p)).length;
+    const lower = p.toLowerCase();
+    if (COMMON_PASS.includes(lower) || /^(.)\1+$/.test(p) || (/^(0123|1234|abcd|qwer)/i.test(p) && p.length < 12)) {
+      return { level: 'weak', msg: 'Zayıf şifre: çok yaygın veya tahmin edilebilir. Daha uzun ve rastgele bir şifre seçin.' };
+    }
+    if (p.length < 12 && classes < 3) {
+      return { level: 'weak', msg: 'Zayıf şifre: en az 12 karakter ya da harf, rakam ve sembol karışımı önerilir. Cihazınıza erişen biri zayıf şifreyi deneyerek bulabilir.' };
+    }
+    return { level: 'ok', msg: 'Şifre gücü yeterli görünüyor.' };
   }
 
   /* --- GİRİŞ KAPISI: GitHub token doğrulaması ---
@@ -145,78 +261,272 @@
     return { ok: true };
   }
 
-  function showLoginError(msg) {
-    const el = document.getElementById('admin-login-error');
-    if (!el) { showToast(msg, true); return; }
-    el.textContent = msg;
+  /* --- GİRİŞ EKRANI (token formu / şifreyle kasa açma formu) --- */
+  const $ = id => document.getElementById(id);
+  let lockTimer = null;
+
+  function setMsg(id, msg) {
+    const el = $(id);
+    if (!el) { if (msg) showToast(msg, true); return; }
+    el.textContent = msg || '';
     el.classList.toggle('hidden', !msg);
   }
+  function showLoginError(msg) { setMsg('admin-login-error', msg); }
+  function showUnlockError(msg) { setMsg('login-unlock-error', msg); }
+  function showNotice(msg) { setMsg('login-notice', msg); }
 
-  function openLoginDialog() {
-    const dlg = document.getElementById('admin-login-dialog');
+  function setBusy(btnId, busy, idleText, busyText) {
+    const b = $(btnId);
+    if (!b) return;
+    b.disabled = !!busy;
+    b.textContent = busy ? busyText : idleText;
+  }
+
+  /* panel: 'unlock' (yalnız şifre) veya 'token' */
+  function showPanel(panel) {
+    const vault = readVault();
+    const hasVault = !!(vault && !vault.corrupt);
+    const unlock = panel === 'unlock' && hasVault && cryptoOk;
+    $('admin-unlock-form')?.classList.toggle('hidden', !unlock);
+    $('admin-login-form')?.classList.toggle('hidden', unlock);
+    $('login-use-vault')?.classList.toggle('hidden', unlock || !hasVault || !cryptoOk);
+    if (unlock) {
+      const r = $('login-unlock-repo');
+      if (r) r.textContent = ' (' + vault.owner + '/' + vault.repo + ')';
+      updateLockUi();
+      setTimeout(() => $('login-unlock-pass')?.focus(), 80);
+    } else {
+      const gh = getGhCreds();
+      const o = $('login-gh-owner');
+      const r = $('login-gh-repo');
+      if (o && !o.value) o.value = gh.owner;
+      if (r && !r.value) r.value = gh.repo;
+      syncRememberUi();
+      setTimeout(() => $(o && o.value && r && r.value ? 'login-gh-token' : 'login-gh-owner')?.focus(), 80);
+    }
+    return unlock ? 'unlock' : 'token';
+  }
+
+  function openLoginDialog(panel) {
+    const dlg = $('admin-login-dialog');
     if (!dlg) return;
-    const gh = getGhCreds();
-    const o = document.getElementById('login-gh-owner');
-    const r = document.getElementById('login-gh-repo');
-    const sess = document.getElementById('login-gh-session');
-    if (o && !o.value) o.value = gh.owner;
-    if (r && !r.value) r.value = gh.repo;
-    if (sess) sess.checked = gh.sessionOnly;
-    syncPersistWarning();
+    const vault = readVault();
+    showPanel(panel || (vault && !vault.corrupt ? 'unlock' : 'token'));
     if (!dlg.open) dlg.showModal();
-    setTimeout(() => document.getElementById(gh.owner ? 'login-gh-token' : 'login-gh-owner')?.focus(), 80);
   }
 
-  function syncPersistWarning() {
-    const sess = document.getElementById('login-gh-session');
-    document.getElementById('login-persist-warning')?.classList.toggle('hidden', !sess || sess.checked);
+  function syncRememberUi() {
+    const cb = $('login-remember');
+    if (cb && !cryptoOk) {
+      cb.checked = false;
+      cb.disabled = true;
+      const h = $('login-remember-hint');
+      if (h) h.textContent = 'Bu tarayıcı Web Crypto desteklemediği (veya sayfa güvenli bağlamda açılmadığı) için şifreli kasa kullanılamıyor; token yalnız bu oturumda tutulur.';
+    }
+    const on = !!(cb && cb.checked);
+    const hint = $('login-remember-hint');
+    if (hint && cryptoOk) {
+      hint.textContent = on
+        ? 'Token, yalnız bu şifreyle açılabilen şifreli bir kasada bu tarayıcıya kaydedilir; şifre hiçbir yere kaydedilmez.'
+        : 'İşaretlemezseniz token yalnız bu sekmede tutulur ve sekme kapanınca silinir.';
+    }
+    $('login-remember-fields')?.classList.toggle('hidden', !on);
+    const p1 = $('login-new-pass');
+    const p2 = $('login-new-pass2');
+    if (p1) p1.required = on;
+    if (p2) p2.required = on;
+    if (!on) { if (p1) p1.value = ''; if (p2) p2.value = ''; }
+    syncStrength();
   }
 
+  function syncStrength() {
+    const el = $('login-pass-strength');
+    if (!el) return;
+    const s = passStrength($('login-new-pass')?.value || '');
+    el.textContent = s.msg;
+    el.classList.toggle('weak', s.level === 'weak' || s.level === 'short');
+    el.classList.toggle('ok', s.level === 'ok');
+  }
+
+  function updateLockUi() {
+    clearInterval(lockTimer);
+    const btn = $('admin-unlock-submit');
+    const tick = () => {
+      const left = lockRemaining();
+      if (left > 0) {
+        setMsg('login-unlock-wait', 'Çok fazla hatalı deneme. ' + left + ' sn sonra tekrar deneyebilirsiniz.');
+        if (btn) btn.disabled = true;
+      } else {
+        clearInterval(lockTimer);
+        setMsg('login-unlock-wait', '');
+        if (btn && btn.textContent !== 'Açılıyor...') btn.disabled = false;
+      }
+    };
+    tick();
+    if (lockRemaining() > 0) lockTimer = setInterval(tick, 500);
+  }
+
+  function togglePassVisibility(btn) {
+    const inp = $(btn.dataset.passToggle);
+    if (!inp) return;
+    const show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password';
+    btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+    const what = inp.id === 'login-gh-token' ? 'Token\'ı' : 'Şifreyi';
+    btn.setAttribute('aria-label', what + (show ? ' gizle' : ' göster'));
+    btn.textContent = show ? 'Gizle' : 'Göster';
+  }
+
+  function resetPassVisibility() {
+    document.querySelectorAll('#admin-login-dialog [data-pass-toggle]').forEach(b => {
+      const inp = $(b.dataset.passToggle);
+      if (inp && inp.type !== 'password') togglePassVisibility(b);
+    });
+  }
+
+  /* Token ile giriş (+ isteğe bağlı şifreli kasa oluşturma) */
   async function handleLoginSubmit(e) {
     e.preventDefault();
-    const owner = document.getElementById('login-gh-owner').value.trim();
-    const repo = document.getElementById('login-gh-repo').value.trim();
-    const tokenInp = document.getElementById('login-gh-token');
+    const owner = $('login-gh-owner').value.trim();
+    const repo = $('login-gh-repo').value.trim();
+    const tokenInp = $('login-gh-token');
     const token = tokenInp.value.trim();
-    const sessionOnly = document.getElementById('login-gh-session').checked;
-    const btn = document.getElementById('admin-login-submit');
+    const remember = !!$('login-remember')?.checked && cryptoOk;
+    const p1 = $('login-new-pass');
+    const p2 = $('login-new-pass2');
     showLoginError('');
-    if (btn) { btn.disabled = true; btn.textContent = 'Doğrulanıyor...'; }
+    if (!owner || !repo || !token) { showLoginError('GitHub kullanıcı adı, depo adı ve token zorunludur.'); (!owner ? $('login-gh-owner') : !repo ? $('login-gh-repo') : tokenInp).focus(); return; }
+    if (remember) {
+      if (p1.value.length < MIN_PASS) { showLoginError('Şifre en az ' + MIN_PASS + ' karakter olmalı.'); p1.focus(); return; }
+      if (p1.value !== p2.value) { showLoginError('Şifreler uyuşmuyor. Aynı şifreyi iki kez girin.'); p2.focus(); return; }
+    }
+    setBusy('admin-login-submit', true, 'Doğrula ve Giriş Yap', 'Doğrulanıyor...');
     try {
       const v = await verifyGitHubAccess(owner, repo, token);
-      if (!v.ok) { showLoginError(v.msg); return; }
-      saveGhCreds(owner, repo, token, sessionOnly);
+      if (!v.ok) { showLoginError(v.msg); tokenInp.focus(); return; }
+      saveGhSession(owner, repo, token);
+      let vaultMsg = '';
+      if (remember) {
+        try {
+          await createVault(owner, repo, token, p1.value);
+          vaultMsg = ' Token bu cihazda şifreli olarak kaydedildi.';
+        } catch (err) {
+          vaultMsg = ' (Şifreli kasa oluşturulamadı; token yalnız bu oturumda tutuluyor.)';
+        }
+      }
       tokenInp.value = '';
-      document.getElementById('admin-login-dialog')?.close();
-      enableAdminMode();
+      if (p1) p1.value = '';
+      if (p2) p2.value = '';
+      resetPassVisibility();
+      showNotice('');
+      $('admin-login-dialog')?.close();
+      enableAdminMode(vaultMsg);
     } finally {
-      if (btn) { btn.disabled = false; btn.textContent = 'Doğrula ve Giriş Yap'; }
+      setBusy('admin-login-submit', false, 'Doğrula ve Giriş Yap', 'Doğrulanıyor...');
     }
   }
 
-  /* Sayfa açılışı: kayıtlı token varsa yeniden doğrula, yoksa giriş formunu göster */
+  /* Kayıtlı kasayı şifreyle aç */
+  async function handleUnlockSubmit(e) {
+    e.preventDefault();
+    const passInp = $('login-unlock-pass');
+    const pass = passInp.value;
+    showUnlockError('');
+    if (lockRemaining() > 0) { updateLockUi(); return; }
+    if (!pass) { showUnlockError('Şifrenizi girin.'); passInp.focus(); return; }
+    const rec = readVault();
+    if (!rec || rec.corrupt) {
+      if (rec && rec.corrupt) forgetVault();
+      showNotice('Kayıtlı şifreli kasa okunamadı ve silindi. Token ile yeniden giriş yapın.');
+      showPanel('token');
+      return;
+    }
+    setBusy('admin-unlock-submit', true, 'Şifreyle Giriş Yap', 'Açılıyor...');
+    let token = '';
+    try {
+      try {
+        token = await openVault(rec, pass);
+      } catch (err) {
+        if (err && err.message === 'BAD_PASS') {
+          const f = recordFail();
+          passInp.value = '';
+          showUnlockError('Şifre hatalı.' + (f.delay ? ' Yeni deneme için ' + f.delay + ' sn bekleyin.' : (f.n === 2 ? ' Bir sonraki hatalı denemeden sonra bekleme süresi başlar.' : '')));
+          passInp.focus();
+        } else {
+          showUnlockError('Kasa açılamadı (tarayıcı şifreleme hatası). "Bu cihazdan unut" ile silip token ile yeniden giriş yapın.');
+        }
+        return;
+      }
+      resetFails();
+      setBusy('admin-unlock-submit', true, 'Şifreyle Giriş Yap', 'Doğrulanıyor...');
+      const v = await verifyGitHubAccess(rec.owner, rec.repo, token);
+      if (!v.ok) {
+        token = '';
+        showUnlockError('Şifre doğru, ancak kayıtlı token kullanılamadı: ' + v.msg +
+          ' Kasayı silmek için "Bu cihazdan unut", yeni token için "Başka token gir" seçin.');
+        $('login-forget-vault')?.focus();
+        return;
+      }
+      saveGhSession(rec.owner, rec.repo, token);
+      token = '';
+      passInp.value = '';
+      resetPassVisibility();
+      showNotice('');
+      $('admin-login-dialog')?.close();
+      enableAdminMode();
+    } finally {
+      setBusy('admin-unlock-submit', false, 'Şifreyle Giriş Yap', 'Açılıyor...');
+      updateLockUi();
+    }
+  }
+
+  function handleForgetVault() {
+    if (!confirm('Bu cihazdaki şifreli token kasası silinsin mi? Sonraki girişte token\'ı yeniden girmeniz gerekir.')) return;
+    forgetVault();
+    showUnlockError('');
+    showNotice('Şifreli kasa bu cihazdan silindi. Token ile giriş yapın.');
+    showPanel('token');
+  }
+
+  /* Sayfa açılışı: oturumda token varsa yeniden doğrula; yoksa kasa varsa şifre, yoksa token formu */
   async function initAdminPage() {
-    const dlg = document.getElementById('admin-login-dialog');
+    const dlg = $('admin-login-dialog');
     if (dlg && !dlg.dataset.bound) {
       dlg.dataset.bound = '1';
-      document.getElementById('admin-login-form')?.addEventListener('submit', handleLoginSubmit);
-      document.getElementById('login-gh-session')?.addEventListener('change', syncPersistWarning);
+      $('admin-login-form')?.addEventListener('submit', handleLoginSubmit);
+      $('admin-unlock-form')?.addEventListener('submit', handleUnlockSubmit);
+      $('login-remember')?.addEventListener('change', syncRememberUi);
+      $('login-new-pass')?.addEventListener('input', syncStrength);
+      $('login-use-token')?.addEventListener('click', () => { showUnlockError(''); showPanel('token'); });
+      $('login-use-vault')?.addEventListener('click', () => { showLoginError(''); showPanel('unlock'); });
+      $('login-forget-vault')?.addEventListener('click', handleForgetVault);
+      dlg.querySelectorAll('[data-pass-toggle]').forEach(b => b.addEventListener('click', () => togglePassVisibility(b)));
       // Giriş yapılmadan diyalog Esc ile kapatılamasın
       dlg.addEventListener('cancel', ev => { if (!S.isAdmin) ev.preventDefault(); });
+    }
+    if (purgeLegacyPlainToken()) {
+      showNotice('Eski açık metin token silindi, şifreli kasayı kullanın.');
+    }
+    const vault = readVault();
+    if (vault && vault.corrupt) {
+      forgetVault();
+      showNotice('Kayıtlı şifreli kasa okunamadı (bozuk veya eski sürüm) ve silindi. Token ile yeniden giriş yapın.');
     }
     const gh = getGhCreds();
     if (gh.owner && gh.repo && gh.token) {
       const v = await verifyGitHubAccess(gh.owner, gh.repo, gh.token);
       if (v.ok) { enableAdminMode(); return; }
+      clearGhToken();
       openLoginDialog();
-      showLoginError('Kayıtlı token doğrulanamadı: ' + v.msg);
+      const msg = 'Oturumdaki token doğrulanamadı: ' + v.msg;
+      if ($('admin-unlock-form')?.classList.contains('hidden')) showLoginError(msg); else showUnlockError(msg);
       return;
     }
     openLoginDialog();
   }
 
   /* --- YÖNETİCİ MODU AÇ / KAPAT --- */
-  function enableAdminMode() {
+  function enableAdminMode(extraMsg) {
     S.isAdmin = true;
     document.getElementById('admin-banner')?.classList.remove('hidden');
     document.getElementById('design-studio-bar')?.classList.remove('hidden');
@@ -226,7 +536,7 @@
     S.renderHeader();
     S.render();
     updateKPI();
-    showToast('✓ Yönetici modu aktif');
+    showToast('✓ Yönetici modu aktif' + (typeof extraMsg === 'string' ? extraMsg : ''));
   }
 
   function exitAdminMode() {
@@ -239,7 +549,10 @@
     document.getElementById('admin-drag-hint')?.classList.add('hidden');
     S.renderHeader();
     S.render();
-    showToast('Yönetici modundan çıkıldı, token silindi.');
+    const v = readVault();
+    showToast(v && !v.corrupt
+      ? 'Çıkış yapıldı; oturumdaki token silindi (şifreli kasa korunuyor).'
+      : 'Yönetici modundan çıkıldı, token silindi.');
     openLoginDialog();
   }
 
@@ -256,6 +569,8 @@
     const c = S.siteConfig;
     const camp = c.campaign || {};
     const gh = getGhCreds();
+    const vrec = readVault();
+    const hasVault = !!(vrec && !vrec.corrupt);
     dlg.innerHTML = `
       <div class="dialog-sheet">
         <div class="sheet-handle"></div>
@@ -302,16 +617,26 @@
           <!-- #84 & #85 GitHub bağlantısı (token yalnız giriş ekranında, doğrulanarak değiştirilir) -->
           <div class="form-section" style="background:#fffbeb;border-color:#fde68a;">
             <div style="font-weight:800;font-size:12.5px;">3. GitHub Canlı Yayın</div>
-            <div style="font-size:12px;">Bağlı depo: <b>${esc(gh.owner)}/${esc(gh.repo)}</b> — Token saklama: <b>${gh.sessionOnly ? 'yalnız bu oturum (sessionStorage)' : 'bu cihazda kalıcı (localStorage)'}</b></div>
+            <div style="font-size:12px;">Bağlı depo: <b>${esc(gh.owner)}/${esc(gh.repo)}</b> — Token: <b>bu oturumda (sessionStorage)</b>; şifreli kasa: <b id="set-vault-state">${hasVault ? 'bu cihazda kayıtlı' : 'yok'}</b></div>
+            ${hasVault ? '<button type="button" id="set-forget-vault" class="btn btn-danger" style="min-height:32px;font-size:12px;align-self:flex-start;">Şifreli kasayı bu cihazdan unut</button>' : ''}
             <div style="font-size:12px;color:#78350f;line-height:1.45;background:#fef3c7;padding:8px 10px;border-radius:10px;">
-              Depo veya token değiştirmek için <b>Çıkış</b> yapıp yeniden giriş yapın; yeni token GitHub üzerinden doğrulanır.
-              <b>Güvenlik İpucu (#85):</b> GitHub → Settings → Developer settings → <b>Fine-grained tokens</b> bölümünden <u>yalnızca bu depo</u> için <b>Contents: Read and write</b> yetkili token oluşturun.
+              Depo veya token değiştirmek için <b>Çıkış</b> yapıp giriş ekranında "Başka token gir" seçin; yeni token GitHub üzerinden doğrulanır.
+              Şifre yalnız bu tarayıcıda token'ı korur; zayıf şifre, cihazınıza erişen biri tarafından denenebilir.
+              <b>Güvenlik İpucu (#85):</b> GitHub → Settings → Developer settings → <b>Fine-grained tokens</b> bölümünden <u>yalnızca bu depo</u> için <b>Contents: Read and write</b> yetkili, kısa ömürlü token oluşturun.
             </div>
           </div>
           <button type="submit" class="btn btn-accent" style="width:100%;">Ayarları Kaydet</button>
         </form>
       </div>`;
 
+    dlg.querySelector('#set-forget-vault')?.addEventListener('click', ev => {
+      if (!confirm('Bu cihazdaki şifreli token kasası silinsin mi? Mevcut oturum çıkış yapana kadar sürer.')) return;
+      try { localStorage.removeItem(VAULT_KEY); localStorage.removeItem(FAIL_KEY); } catch (e) {}
+      const st = document.getElementById('set-vault-state');
+      if (st) st.textContent = 'yok';
+      ev.currentTarget.remove();
+      showToast('Şifreli kasa bu cihazdan silindi.');
+    });
     dlg.querySelector('#admin-settings-form').addEventListener('submit', async e => {
       e.preventDefault();
       S.siteConfig.storeName = document.getElementById('set-store').value.trim() || 'MIREVÉ | PARFUM';

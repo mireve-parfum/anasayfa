@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  const APP_VER = '38';
+  const APP_VER = '39';
   /* Yönetim sayfası bayrağı: yalnız yönetim sayfası <html data-admin-page="1"> taşır.
      (CSP script-src 'self' olduğu için satır içi <script> ile bayrak verilemiyor.) */
   const IS_ADMIN_PAGE = document.documentElement.getAttribute('data-admin-page') === '1';
@@ -1406,6 +1406,13 @@
     loadLocalLists();
     /* Eski PIN akışından kalan yerel anahtarları temizle */
     try { localStorage.removeItem('pd_admin_pin_hash'); sessionStorage.removeItem('pd_admin_ok'); } catch (e) {}
+    /* Eski sürümlerin açık metin kalıcı token kaydını hiçbir sayfada bırakma (bildirim yönetim sayfasında bir kez) */
+    try {
+      if (localStorage.getItem('pd_gh_token') !== null) {
+        localStorage.removeItem('pd_gh_token');
+        localStorage.setItem('pd_gh_legacy_note', '1');
+      }
+    } catch (e) {}
 
     try {
       /* #39 Sadece sürüm tabanlı önbellek kırıcı (Date.now() yok) */

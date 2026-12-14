@@ -13,7 +13,29 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./styles.css?v=38">
+<link rel="stylesheet" href="./styles.css?v=39">
+<style>
+/* Yalnız yönetim sayfası: giriş / şifreli kasa formu */
+.login-form { display: flex; flex-direction: column; gap: 10px; }
+.login-lead { margin: 0; font-size: 12px; color: #6e5547; line-height: 1.5; }
+.login-hint { margin: 0; font-size: 11.5px; color: #6e5547; line-height: 1.45; }
+.login-hint.weak { color: #92400e; font-weight: 700; }
+.login-hint.ok { color: #166534; font-weight: 700; }
+.login-error { margin: 0; font-size: 12px; color: #b91c1c; font-weight: 700; line-height: 1.45; }
+.login-wait { margin: 0; font-size: 12px; color: #92400e; font-weight: 700; }
+.login-note { margin: 0; font-size: 11.5px; color: #78350f; line-height: 1.45; background: #fef3c7; padding: 8px 10px; border-radius: 10px; }
+.login-note-info { background: #e0f2fe; color: #0c4a6e; margin-bottom: 10px; }
+.login-check { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.login-check input { width: 16px; height: 16px; }
+.login-remember { display: flex; flex-direction: column; gap: 8px; background: #faf6f0; border: 1px solid #e8dccb; border-radius: 12px; padding: 10px; }
+.login-alt { display: flex; gap: 8px; flex-wrap: wrap; }
+.login-alt .btn { flex: 1 1 140px; min-height: 36px; font-size: 12px; }
+.pass-wrap { position: relative; }
+.pass-wrap .input-field { width: 100%; padding-right: 72px; box-sizing: border-box; }
+.pass-toggle { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); min-height: 30px; padding: 0 10px; border: 1px solid #d8c3b0; border-radius: 8px; background: #fff; color: #4a3529; font-size: 11.5px; font-weight: 700; cursor: pointer; }
+.pass-toggle:focus-visible { outline: 2px solid #b45309; outline-offset: 1px; }
+@media (max-width: 420px) { #admin-login-form .form-grid-2 { grid-template-columns: 1fr; } }
+</style>
 </head>
 <body>
 
@@ -284,28 +306,76 @@
   </div>
 </dialog>
 
-<!-- 5. YÖNETİCİ GİRİŞİ: GitHub token ile doğrulama (PIN yok) -->
-<dialog id="admin-login-dialog" class="app-dialog xs">
+<!-- 5. YÖNETİCİ GİRİŞİ: GitHub token ile doğrulama; isteğe bağlı cihaz-yerel şifreli token kasası -->
+<dialog id="admin-login-dialog" class="app-dialog sm" aria-labelledby="admin-login-title">
   <div class="dialog-sheet">
     <div class="dialog-header">
-      <h3 style="margin:0;font-size:16px;">🔒 Yönetici Girişi</h3>
+      <h3 id="admin-login-title" style="margin:0;font-size:16px;">🔒 Yönetici Girişi</h3>
       <a href="./" class="btn btn-subtle" style="min-height:32px;font-size:12px;">Mağazaya Dön</a>
     </div>
     <div class="dialog-body">
-      <form id="admin-login-form" style="display:flex;flex-direction:column;gap:10px;" autocomplete="off">
-        <p style="margin:0;font-size:12px;color:#6e5547;line-height:1.5;">Yönetici modu yalnızca, sitenin GitHub deposunda <b>yazma (push) yetkisi</b> olan bir token ile açılır. Token, GitHub API üzerinden doğrulanır.</p>
-        <div class="form-grid-2">
-          <div><label class="form-label" for="login-gh-owner">GitHub Kullanıcı Adı</label><input id="login-gh-owner" class="input-field" required placeholder="ornek: kullanici" autocapitalize="off" spellcheck="false"></div>
-          <div><label class="form-label" for="login-gh-repo">Depo (Repo) Adı</label><input id="login-gh-repo" class="input-field" required placeholder="ornek: mireve" autocapitalize="off" spellcheck="false"></div>
+      <p id="login-notice" class="hidden login-note login-note-info" role="status"></p>
+
+      <!-- A) Kayıtlı şifreli kasa: yalnız şifre -->
+      <form id="admin-unlock-form" class="login-form hidden" novalidate>
+        <p class="login-lead">Bu cihazda şifreli bir token kayıtlı<span id="login-unlock-repo"></span>. Şifrenizle giriş yapın.</p>
+        <div>
+          <label class="form-label" for="login-unlock-pass">Şifre</label>
+          <div class="pass-wrap">
+            <input type="password" id="login-unlock-pass" class="input-field" autocomplete="current-password" spellcheck="false" autocapitalize="off" aria-describedby="login-unlock-error login-unlock-wait" required>
+            <button type="button" class="pass-toggle" data-pass-toggle="login-unlock-pass" aria-controls="login-unlock-pass" aria-pressed="false" aria-label="Şifreyi göster">Göster</button>
+          </div>
         </div>
-        <div><label class="form-label" for="login-gh-token">GitHub Personal Access Token</label><input type="password" id="login-gh-token" class="input-field" required placeholder="github_pat_..." autocomplete="off" spellcheck="false"></div>
-        <label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;cursor:pointer;">
-          <input type="checkbox" id="login-gh-session" checked style="width:15px;height:15px;">
-          <span>Token'ı sadece bu oturumda tut (sessionStorage — sekme kapanınca silinir)</span>
+        <p id="login-unlock-wait" class="login-wait hidden" aria-live="polite"></p>
+        <p id="login-unlock-error" class="login-error hidden" role="alert"></p>
+        <button type="submit" id="admin-unlock-submit" class="btn btn-accent" style="width:100%;">Şifreyle Giriş Yap</button>
+        <div class="login-alt">
+          <button type="button" id="login-use-token" class="btn btn-subtle">Başka token gir</button>
+          <button type="button" id="login-forget-vault" class="btn btn-danger">Bu cihazdan unut</button>
+        </div>
+        <p class="login-note">Şifre yalnız bu tarayıcıda token'ı korur; zayıf şifre, cihazınıza erişen biri tarafından denenebilir. Token'ı yalnız bu depo ve Contents izniyle kısa ömürlü oluşturun.</p>
+      </form>
+
+      <!-- B) Token ile giriş (isteğe bağlı: şifreli kasa oluştur) -->
+      <form id="admin-login-form" class="login-form" novalidate>
+        <p class="login-lead">Yönetici modu yalnızca, sitenin GitHub deposunda <b>yazma (push) yetkisi</b> olan bir token ile açılır. Token, GitHub API üzerinden doğrulanır.</p>
+        <div class="form-grid-2">
+          <div><label class="form-label" for="login-gh-owner">GitHub Kullanıcı Adı</label><input id="login-gh-owner" class="input-field" required placeholder="ornek: kullanici" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="admin-login-error"></div>
+          <div><label class="form-label" for="login-gh-repo">Depo (Repo) Adı</label><input id="login-gh-repo" class="input-field" required placeholder="ornek: mireve" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="admin-login-error"></div>
+        </div>
+        <div>
+          <label class="form-label" for="login-gh-token">GitHub Personal Access Token</label>
+          <div class="pass-wrap">
+            <input type="password" id="login-gh-token" class="input-field" required placeholder="github_pat_..." autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="admin-login-error">
+            <button type="button" class="pass-toggle" data-pass-toggle="login-gh-token" aria-controls="login-gh-token" aria-pressed="false" aria-label="Token'ı göster">Göster</button>
+          </div>
+        </div>
+        <label class="login-check" for="login-remember">
+          <input type="checkbox" id="login-remember" aria-describedby="login-remember-hint">
+          <span>Bu cihazda şifreyle hatırla</span>
         </label>
-        <p id="login-persist-warning" class="hidden" style="margin:0;font-size:12px;color:#78350f;line-height:1.45;background:#fef3c7;padding:8px 10px;border-radius:10px;"><b>Uyarı:</b> Token bu cihazın tarayıcısında (localStorage) kalıcı olarak saklanacak. Bu cihaza erişen herkes veya sayfada çalışabilecek bir betik token'ı okuyabilir. Yalnızca kişisel, güvendiğiniz bir cihazda kullanın ve token'ı yalnız bu depo için <b>Contents: Read and write</b> yetkisiyle sınırlayın.</p>
-        <p id="admin-login-error" class="hidden" role="alert" style="margin:0;font-size:12px;color:#dc2626;font-weight:700;line-height:1.45;"></p>
+        <p id="login-remember-hint" class="login-hint">İşaretlemezseniz token yalnız bu sekmede tutulur ve sekme kapanınca silinir.</p>
+        <div id="login-remember-fields" class="login-remember hidden">
+          <div>
+            <label class="form-label" for="login-new-pass">Şifre belirleyin (en az 8 karakter)</label>
+            <div class="pass-wrap">
+              <input type="password" id="login-new-pass" class="input-field" autocomplete="new-password" spellcheck="false" autocapitalize="off" minlength="8" aria-describedby="login-pass-strength admin-login-error">
+              <button type="button" class="pass-toggle" data-pass-toggle="login-new-pass" aria-controls="login-new-pass" aria-pressed="false" aria-label="Şifreyi göster">Göster</button>
+            </div>
+          </div>
+          <div>
+            <label class="form-label" for="login-new-pass2">Şifreyi tekrar girin</label>
+            <div class="pass-wrap">
+              <input type="password" id="login-new-pass2" class="input-field" autocomplete="new-password" spellcheck="false" autocapitalize="off" minlength="8" aria-describedby="admin-login-error">
+              <button type="button" class="pass-toggle" data-pass-toggle="login-new-pass2" aria-controls="login-new-pass2" aria-pressed="false" aria-label="Şifreyi göster">Göster</button>
+            </div>
+          </div>
+          <p id="login-pass-strength" class="login-hint" aria-live="polite"></p>
+          <p class="login-note">Şifre yalnız bu tarayıcıda token'ı korur; zayıf şifre, cihazınıza erişen biri tarafından denenebilir. Token'ı yalnız bu depo ve Contents izniyle kısa ömürlü oluşturun.</p>
+        </div>
+        <p id="admin-login-error" class="login-error hidden" role="alert"></p>
         <button type="submit" id="admin-login-submit" class="btn btn-accent" style="width:100%;">Doğrula ve Giriş Yap</button>
+        <button type="button" id="login-use-vault" class="btn btn-subtle hidden" style="width:100%;">Kayıtlı şifreyle giriş yap</button>
       </form>
     </div>
   </div>
@@ -330,8 +400,8 @@
 <dialog id="admin-diff-dialog" class="app-dialog sm"></dialog>
 <dialog id="admin-share-dialog" class="app-dialog sm"></dialog>
 
-<script src="./snow.js?v=38" defer></script>
-<script src="./strip-scroll.js?v=38" defer></script>
-<script src="./app.js?v=38" defer></script>
+<script src="./snow.js?v=39" defer></script>
+<script src="./strip-scroll.js?v=39" defer></script>
+<script src="./app.js?v=39" defer></script>
 </body>
 </html>
