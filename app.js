@@ -482,7 +482,8 @@
       '@type': 'Store',
       name: STATE.siteConfig.storeName || 'MIREVÉ | PARFUM',
       description: 'Seçkin niş ve tasarımcı parfüm koleksiyonu.',
-      image: './og-cover.png',
+      url: 'https://mireve-parfum.github.io/anasayfa/',
+      image: 'https://mireve-parfum.github.io/anasayfa/og-cover.png',
       priceRange: '₺₺',
       hasOfferCatalog: {
         '@type': 'OfferCatalog',
