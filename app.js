@@ -134,19 +134,23 @@
   }
   STATE.normTR = normTR;
 
-  /* Yalnız güvenli görsel kaynakları: ./gorsel/…, https://… ve data:image/(png|jpeg|webp|gif). Çıktı HTML özniteliği için kaçışlıdır. */
+  /* Yalnız güvenli görsel kaynakları: ./gorsel/… dosyaları; yönetim sayfasında ayrıca aynı kökenli blob: önizlemeleri.
+     https:// ve data: girdileri kabul edilmez (boş/geçersiz → yerleşik SVG yer tutucu). Çıktı HTML özniteliği için kaçışlıdır. */
+  const BLOB_RE = /^blob:https?:\/\/[^\s"'<>\\/]+\/[0-9a-f-]{36}$/i;
+  function isOwnBlob(u) {
+    return IS_ADMIN_PAGE && typeof u === 'string' && BLOB_RE.test(u) && u.startsWith('blob:' + window.location.origin + '/');
+  }
   function safeImg(src) {
     const s = String(src || '').trim();
     if (!s) return esc(FALLBACK_SVG);
-    if (/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/i.test(s)) return esc(s);
-    if (/^https:\/\/[^\s"'<>\\]+$/i.test(s)) return esc(s);
     const m = s.match(/^(?:\.\/)?gorsel\/([a-zA-Z0-9_-]+\.(?:webp|jpe?g|png))$/);
     if (m) {
       const path = './gorsel/' + m[1];
       // Yönetici oturumunda henüz yüklenmemiş (bekleyen) görselin yerel önizlemesi
       const local = STATE.localImages && STATE.localImages[path];
-      return esc(typeof local === 'string' && local.startsWith('blob:') ? local : path);
+      return esc(isOwnBlob(local) ? local : path);
     }
+    if (isOwnBlob(s)) return esc(s);
     return esc(FALLBACK_SVG);
   }
   /* Kart / şerit / küçük önizleme için thumb (yoksa img) */
@@ -235,29 +239,22 @@
     return `<span class="badge-season">${bestSeason.ic}${bestSeason.label} • ${isNight ? SVG.moon + 'Gece' : SVG.sun + 'Gündüz'}</span>`;
   }
 
-  /* #100 Ziyaretçi & Tıklama Sayacı */
+  /* #100 Ziyaretçi & Tıklama Sayacı (yalnız GoatCounter: "gc:siteadi").
+     Site adı katı biçimde doğrulanır; geçersizse hiçbir betik eklenmez.
+     Cloudflare Web Analytics ("cf:") desteği kaldırıldı (CSP'de izinli değil). */
+  const GC_SITE_RE = /^[a-z0-9-]{1,63}$/;
+  STATE.GC_SITE_RE = GC_SITE_RE;
   function loadAnalytics(code) {
     const c = String(code || '').trim();
-    if (!c) return;
-    if (c.startsWith('gc:')) {
-      const site = c.slice(3).trim();
-      if (!site || document.getElementById('gc-script')) return;
-      const s = document.createElement('script');
-      s.id = 'gc-script';
-      s.async = true;
-      s.setAttribute('data-goatcounter', `https://${site}.goatcounter.com/count`);
-      s.src = 'https://gc.zgo.at/count.js';
-      document.head.appendChild(s);
-    } else if (c.startsWith('cf:')) {
-      const token = c.slice(3).trim();
-      if (!token || document.getElementById('cf-script')) return;
-      const s = document.createElement('script');
-      s.id = 'cf-script';
-      s.defer = true;
-      s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
-      s.setAttribute('data-cf-beacon', JSON.stringify({ token }));
-      document.head.appendChild(s);
-    }
+    if (!c.startsWith('gc:')) return;
+    const site = c.slice(3);
+    if (!GC_SITE_RE.test(site) || document.getElementById('gc-script')) return;
+    const s = document.createElement('script');
+    s.id = 'gc-script';
+    s.async = true;
+    s.setAttribute('data-goatcounter', 'https://' + site + '.goatcounter.com/count');
+    s.src = 'https://gc.zgo.at/count.js';
+    document.head.appendChild(s);
   }
   function trackEvent(path, title) {
     try {

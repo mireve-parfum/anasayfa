@@ -591,7 +591,9 @@
               <div><label class="form-label">WhatsApp (905...)</label><input id="set-wa" class="input-field" value="${esc(c.whatsapp)}"></div>
               <div><label class="form-label">Instagram (@kullanici)</label><input id="set-ig" class="input-field" value="${esc(c.instagram || '')}"></div>
             </div>
-            <div><label class="form-label">Sayaç Kodu (#100)</label><input id="set-analytics" class="input-field" value="${esc(c.analyticsCode || '')}" placeholder="gc:siteadi veya cf:token"></div>
+            <div><label class="form-label" for="set-analytics">Sayaç Kodu (#100)</label><input id="set-analytics" class="input-field" value="${esc(c.analyticsCode || '')}" placeholder="gc:siteadi" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="set-analytics-hint set-analytics-error">
+              <p id="set-analytics-hint" class="login-hint" style="margin:4px 0 0;">Yalnız GoatCounter: <b>gc:</b> ve ardından site adı (küçük harf, rakam, tire; en fazla 63 karakter). Boş bırakırsanız sayaç kapalı olur.</p>
+              <p id="set-analytics-error" class="login-error hidden" role="alert" style="margin:4px 0 0;"></p></div>
             <label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;cursor:pointer;">
               <input type="checkbox" id="set-snow" ${c.snowEffect !== false ? 'checked' : ''} style="width:16px;height:16px;">
               <span>❄ Kar Yağışı Efekti Aktif</span>
@@ -639,6 +641,19 @@
     });
     dlg.querySelector('#admin-settings-form').addEventListener('submit', async e => {
       e.preventDefault();
+      const anInp = document.getElementById('set-analytics');
+      const anErr = document.getElementById('set-analytics-error');
+      const anMsg = analyticsCodeError(anInp.value);
+      if (anMsg) {
+        anErr.textContent = anMsg;
+        anErr.classList.remove('hidden');
+        anInp.setAttribute('aria-invalid', 'true');
+        anInp.focus();
+        return;
+      }
+      anErr.textContent = '';
+      anErr.classList.add('hidden');
+      anInp.removeAttribute('aria-invalid');
       S.siteConfig.storeName = document.getElementById('set-store').value.trim() || 'MIREVÉ | PARFUM';
       S.siteConfig.whatsapp = S.normalizeWaPhone(document.getElementById('set-wa').value);
       S.siteConfig.instagram = document.getElementById('set-ig').value.trim();
@@ -665,6 +680,18 @@
     });
 
     dlg.showModal();
+  }
+
+  /* Sayaç kodu doğrulaması (app.js loadAnalytics ile aynı kural). Geçerliyse '' döner, değilse Türkçe hata metni. */
+  function analyticsCodeError(raw) {
+    const v = String(raw || '').trim();
+    if (!v) return '';
+    if (/^cf:/i.test(v)) return 'Cloudflare sayacı ("cf:") artık desteklenmiyor. GoatCounter için "gc:siteadi" yazın veya alanı boş bırakın.';
+    if (!v.startsWith('gc:')) return 'Sayaç kodu "gc:" ile başlamalı (ör. gc:mireve).';
+    if (!(S.GC_SITE_RE || /^[a-z0-9-]{1,63}$/).test(v.slice(3))) {
+      return 'GoatCounter site adı geçersiz: yalnız küçük harf (a-z), rakam ve tire kullanın; en fazla 63 karakter, boşluk/nokta/eğik çizgi olmadan (ör. gc:mireve).';
+    }
+    return '';
   }
 
   /* --- #91 TOPLU FİYAT & İNDİRİM GÜNCELLEME --- */
