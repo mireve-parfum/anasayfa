@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  const APP_VER = '39';
+  const APP_VER = '40';
   /* Yönetim sayfası bayrağı: yalnız yönetim sayfası <html data-admin-page="1"> taşır.
      (CSP script-src 'self' olduğu için satır içi <script> ile bayrak verilemiyor.) */
   const IS_ADMIN_PAGE = document.documentElement.getAttribute('data-admin-page') === '1';
@@ -259,12 +259,17 @@
       document.head.appendChild(s);
     }
   }
-  function trackEvent(path) {
+  function trackEvent(path, title) {
     try {
       if (window.goatcounter && typeof window.goatcounter.count === 'function') {
-        window.goatcounter.count({ path, event: true });
+        const o = { path, event: true };
+        if (title) o.title = title;
+        window.goatcounter.count(o);
       }
     } catch (e) {}
+  }
+  function productLabel(p) {
+    return `${p.brand} ${p.name} (#${p.id})`.replace(/\s+/g, ' ').trim();
   }
 
   /* --- DEPOLAMA (LOCALSTORAGE) --- */
@@ -795,7 +800,7 @@
     const p = STATE.products.find(x => x.id === id);
     if (!p) return;
     addRecent(id);
-    trackEvent('/product/' + id);
+    { const lbl = productLabel(p); trackEvent('Ürün: ' + lbl, lbl); }
 
     const dlg = document.getElementById('detail-dialog');
     const th = TONE_THEMES[p.tone] || TONE_THEMES['Oryantal'];
@@ -1243,7 +1248,7 @@
         e.stopPropagation();
         const p = STATE.products.find(x => x.id === id);
         if (p) {
-          trackEvent('/order/whatsapp/' + id);
+          { const lbl = productLabel(p); trackEvent('WhatsApp: ' + lbl, lbl); }
           window.open(buildWhatsAppUrl(`Merhaba, MIREVÉ | PARFUM kataloğunuzdan bu ürün için sipariş vermek istiyorum:\n• *${p.brand}* — ${p.name} (${p.ml})`), '_blank', 'noopener,noreferrer');
         }
       } else if (act === 'toggle-fav') {
