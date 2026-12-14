@@ -261,7 +261,7 @@
         <div class="sheet-handle"></div>
         <div class="dialog-header">
           <h3 class="editorial-font" style="margin:0;font-size:18px;">⚙ Mağaza, Kampanya &amp; GitHub Ayarları</h3>
-          <button type="button" class="btn btn-subtle btn-icon" style="min-height:34px;width:34px;" data-action="close-dialog" data-target="admin-settings-dialog">✕</button>
+          <button type="button" class="btn btn-subtle btn-icon" style="min-height:34px;width:34px;" aria-label="Kapat" data-action="close-dialog" data-target="admin-settings-dialog">✕</button>
         </div>
         <form id="admin-settings-form" class="dialog-body" style="display:flex;flex-direction:column;gap:12px;">
           <div class="form-section">
@@ -350,7 +350,7 @@
         <div class="sheet-handle"></div>
         <div class="dialog-header">
           <h3 class="editorial-font" style="margin:0;font-size:18px;">💰 Toplu Fiyat Güncelleme</h3>
-          <button type="button" class="btn btn-subtle btn-icon" style="min-height:34px;width:34px;" data-action="close-dialog" data-target="admin-bulk-dialog">✕</button>
+          <button type="button" class="btn btn-subtle btn-icon" style="min-height:34px;width:34px;" aria-label="Kapat" data-action="close-dialog" data-target="admin-bulk-dialog">✕</button>
         </div>
         <form id="bulk-price-form" class="dialog-body" style="display:flex;flex-direction:column;gap:10px;">
           <div>
@@ -445,7 +445,7 @@
         <div class="sheet-handle"></div>
         <div class="dialog-header">
           <h3 class="editorial-font" style="margin:0;font-size:18px;">🚀 Canlıya Yayınla — Değişiklik Özeti</h3>
-          <button type="button" class="btn btn-subtle btn-icon" style="min-height:34px;width:34px;" data-action="close-dialog" data-target="admin-diff-dialog">✕</button>
+          <button type="button" class="btn btn-subtle btn-icon" style="min-height:34px;width:34px;" aria-label="Kapat" data-action="close-dialog" data-target="admin-diff-dialog">✕</button>
         </div>
         <div class="dialog-body" style="display:flex;flex-direction:column;gap:10px;font-size:13px;">
           <div class="form-section">
@@ -649,7 +649,7 @@
         <div class="sheet-handle"></div>
         <div class="dialog-header">
           <h3 class="editorial-font" style="margin:0;font-size:18px;">${p ? '✏️ Ürünü Düzenle' : '➕ Yeni Ürün Ekle'}</h3>
-          <button type="button" class="btn btn-subtle btn-icon" style="min-height:34px;width:34px;" data-action="close-dialog" data-target="admin-studio-dialog">✕</button>
+          <button type="button" class="btn btn-subtle btn-icon" style="min-height:34px;width:34px;" aria-label="Kapat" data-action="close-dialog" data-target="admin-studio-dialog">✕</button>
         </div>
         <form id="studio-form" class="dialog-body" style="display:flex;flex-direction:column;gap:10px;">
           <div style="display:flex;gap:12px;align-items:center;">
@@ -889,7 +889,7 @@
         <div class="sheet-handle"></div>
         <div class="dialog-header">
           <h3 class="editorial-font" style="margin:0;font-size:17px;">📸 Yönetici Paylaşım Kartı (#74)</h3>
-          <button type="button" class="btn btn-subtle btn-icon" style="min-height:34px;width:34px;" data-action="close-dialog" data-target="admin-share-dialog">✕</button>
+          <button type="button" class="btn btn-subtle btn-icon" style="min-height:34px;width:34px;" aria-label="Kapat" data-action="close-dialog" data-target="admin-share-dialog">✕</button>
         </div>
         <div class="dialog-body" style="text-align:center;">
           <div style="display:flex;gap:8px;justify-content:center;margin-bottom:12px;">

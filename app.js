@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  const APP_VER = '37';
+  const APP_VER = '38';
   /* Yönetim sayfası bayrağı: yalnız yönetim sayfası <html data-admin-page="1"> taşır.
      (CSP script-src 'self' olduğu için satır içi <script> ile bayrak verilemiyor.) */
   const IS_ADMIN_PAGE = document.documentElement.getAttribute('data-admin-page') === '1';
@@ -649,20 +649,21 @@
     return `
       <article class="p-card" data-id="${p.id}" ${dragAttrs}>
         <div class="p-media" data-action="open-detail" data-id="${p.id}">
+          <span class="p-open" role="button" tabindex="0" data-action="open-detail" data-id="${p.id}" aria-label="${esc(p.brand)} ${esc(p.name)} detayını aç"></span>
           <img class="p-img" src="${thumbImg(p)}" alt="${esc(p.brand)} ${esc(p.name)}" width="400" height="500" ${prio} decoding="async">
           <div class="p-top-left">
             ${disc.has ? `<span class="badge-pill badge-discount">-%${disc.pct}</span>` : ''}
             <span class="badge-pill badge-gender">${esc(p.gender)}</span>
           </div>
           <div class="p-top-right">
-            <button type="button" class="icon-fab ${isFav ? 'fav-on' : ''}" data-action="toggle-fav" data-id="${p.id}" title="Favoriye Ekle">${isFav ? SVG.heartFill : SVG.heart}</button>
-            <button type="button" class="icon-fab ${isCmp ? 'cmp-on' : ''}" data-action="toggle-compare" data-id="${p.id}" title="Karşılaştır">${SVG.compare}</button>
+            <button type="button" class="icon-fab ${isFav ? 'fav-on' : ''}" data-action="toggle-fav" data-id="${p.id}" title="Favoriye Ekle" aria-label="Favoriye ekle" aria-pressed="${isFav}">${isFav ? SVG.heartFill : SVG.heart}</button>
+            <button type="button" class="icon-fab ${isCmp ? 'cmp-on' : ''}" data-action="toggle-compare" data-id="${p.id}" title="Karşılaştır" aria-label="Karşılaştır" aria-pressed="${isCmp}">${SVG.compare}</button>
           </div>
           <div class="p-bot-left">${getSeasonTimeBadge(p)}</div>
         </div>
         <div class="p-body">
           <div class="p-brand">${esc(p.brand)}</div>
-          <h3 class="p-name" data-action="open-detail" data-id="${p.id}">${esc(p.name)}</h3>
+          <h3 class="p-name" data-action="open-detail" data-id="${p.id}"><span class="p-name-btn" role="button" tabindex="0" data-action="open-detail" data-id="${p.id}">${esc(p.name)}</span></h3>
           <div class="p-meta">${esc(p.tone)} • ${esc(p.ml)}</div>
           <div class="p-price-wrap">
             <data class="p-price" value="${p.price}">₺${p.price.toLocaleString('tr-TR')}</data>
@@ -697,8 +698,6 @@
 
     const cntEl = document.getElementById('results-count-text');
     if (cntEl) cntEl.textContent = `${filtered.length} parfüm listeleniyor`;
-    const hdrCat = document.getElementById('header-catalog-counter');
-    if (hdrCat) hdrCat.innerHTML = `Katalog: <strong>${filtered.length}</strong> parfüm`;
 
     const area = document.getElementById('content-area');
     if (!area) return;
@@ -714,7 +713,7 @@
           <button type="button" class="btn btn-accent" data-action="reset-filters">Tüm Filtreleri Sıfırla</button>
           <div class="empty-suggests">
             ${top3.map(p => `
-              <div class="recent-card" style="max-width:none;" data-action="open-detail" data-id="${p.id}">
+              <div class="recent-card" style="max-width:none;" role="button" tabindex="0" data-action="open-detail" data-id="${p.id}">
                 <img src="${thumbImg(p)}" alt="${esc(p.name)}" loading="lazy" decoding="async">
                 <div class="recent-card-body">
                   <div class="p-brand">${esc(p.brand)}</div>
@@ -779,7 +778,7 @@
     if (!list.length) { sec.classList.add('hidden'); return; }
     sec.classList.remove('hidden');
     row.innerHTML = list.map(p => `
-      <div class="recent-card" data-action="open-detail" data-id="${p.id}">
+      <div class="recent-card" role="button" tabindex="0" data-action="open-detail" data-id="${p.id}">
         <img src="${thumbImg(p)}" alt="${esc(p.name)}" loading="lazy" decoding="async">
         <div class="recent-card-body">
           <div class="p-brand">${esc(p.brand)}</div>
@@ -823,8 +822,8 @@
             <h3 class="editorial-font" style="margin:2px 0 0;font-size:20px;line-height:1.2;">${esc(p.name)}</h3>
           </div>
           <div style="display:flex;gap:6px;flex-shrink:0;">
-            <button type="button" class="btn btn-icon" style="min-height:34px;width:34px;background:rgba(255,255,255,0.2);color:#fff;" data-action="web-share" data-id="${p.id}" title="Paylaş">${SVG.share}</button>
-            <button type="button" class="btn btn-icon" style="min-height:34px;width:34px;background:rgba(255,255,255,0.2);color:#fff;" data-action="close-dialog" data-target="detail-dialog" title="Kapat">✕</button>
+            <button type="button" class="btn btn-icon" style="min-height:34px;width:34px;background:rgba(255,255,255,0.2);color:#fff;" data-action="web-share" data-id="${p.id}" title="Paylaş" aria-label="Paylaş">${SVG.share}</button>
+            <button type="button" class="btn btn-icon" style="min-height:34px;width:34px;background:rgba(255,255,255,0.2);color:#fff;" data-action="close-dialog" data-target="detail-dialog" title="Kapat" aria-label="Kapat">✕</button>
           </div>
         </div>
         <div class="dialog-body">
@@ -879,7 +878,7 @@
         </div>
         <!-- #47 Thumb Zone Sticky Footer -->
         <div class="dialog-footer">
-          <button type="button" class="btn btn-subtle btn-icon ${isFav ? 'fav-on' : ''}" data-action="toggle-fav" data-id="${p.id}" title="Favori">${isFav ? SVG.heartFill : SVG.heart}</button>
+          <button type="button" class="btn btn-subtle btn-icon ${isFav ? 'fav-on' : ''}" data-action="toggle-fav" data-id="${p.id}" title="Favori" aria-label="Favori" aria-pressed="${isFav}">${isFav ? SVG.heartFill : SVG.heart}</button>
           <button type="button" class="btn ${inCart ? 'btn-wa' : 'btn-accent'}" style="flex:1;" data-action="add-cart" data-id="${p.id}">${inCart ? `✓ Sepette (${inCart.qty}) +1` : 'Sepete Ekle'}</button>
           <button type="button" class="btn btn-wa" style="flex:1;" data-action="quick-wa" data-id="${p.id}">${SVG.wa} WhatsApp</button>
           ${STATE.isAdmin ? `<button type="button" class="btn btn-subtle" data-action="admin-open-share" data-id="${p.id}">1:1 / 9:16 Kart</button>` : ''}
@@ -936,8 +935,6 @@
     });
     const hdrCnt = document.getElementById('header-cart-count');
     if (hdrCnt) hdrCnt.textContent = totalQty;
-    const hdrSel = document.getElementById('header-selection-counter');
-    if (hdrSel) hdrSel.innerHTML = `Sepet: <strong>${totalQty}</strong>`;
     const bar = document.getElementById('cart-bar');
     if (bar) {
       bar.classList.toggle('hidden', totalQty === 0);
@@ -1058,12 +1055,12 @@
 
     const out = document.getElementById('advisor-results');
     out.innerHTML = scored.map(({ p, pct, reason }) => `
-      <div style="display:flex;gap:10px;align-items:center;background:#faf6f0;border:1px solid #eadccf;border-radius:14px;padding:9px;cursor:pointer;" data-action="open-detail" data-id="${p.id}">
+      <div style="display:flex;gap:10px;align-items:center;background:#faf6f0;border:1px solid #eadccf;border-radius:14px;padding:9px;cursor:pointer;" role="button" tabindex="0" data-action="open-detail" data-id="${p.id}">
         <img src="${thumbImg(p)}" alt="${esc(p.name)}" loading="lazy" decoding="async" width="54" height="68" style="width:54px;height:68px;object-fit:cover;border-radius:10px;">
         <div style="min-width:0;flex:1;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
             <span class="p-brand">${esc(p.brand)}</span>
-            <span style="background:#16a34a;color:#fff;font-size:12px;font-weight:800;padding:2px 7px;border-radius:999px;">%${pct} Uyumlu</span>
+            <span style="background:#15803d;color:#fff;font-size:12px;font-weight:800;padding:2px 7px;border-radius:999px;">%${pct} Uyumlu</span>
           </div>
           <div style="font-weight:800;font-size:13px;">${esc(p.name)}</div>
           <div style="font-size:12px;color:#5c4334;margin-top:2px;">${esc(reason)}</div>
@@ -1197,6 +1194,17 @@
 
       dlg.addEventListener('touchend', endDrag, { passive: true });
       dlg.addEventListener('touchcancel', endDrag, { passive: true });
+    });
+
+    // Klavye: role="button" olan (yerel düğme olmayan) öğeler Enter / Boşluk ile açılsın
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+      const t = e.target;
+      if (!t || t.nodeType !== 1 || t.tagName === 'BUTTON' || t.tagName === 'A' || t.tagName === 'INPUT') return;
+      if (t.getAttribute('role') === 'button' && t.hasAttribute('data-action')) {
+        e.preventDefault();
+        t.click();
+      }
     });
 
     // Global click delegation

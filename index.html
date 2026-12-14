@@ -25,8 +25,8 @@
 <link rel="manifest" href="./manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./styles.css?v=37">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./styles.css?v=38">
 <script type="application/ld+json" id="jsonld-store">{}</script>
 </head>
 <body>
@@ -64,8 +64,8 @@
     <div class="filter-compact-bar">
       <div class="search-wrap" style="flex:1;min-width:0;">
         <span class="search-icon" id="search-icon-slot"></span>
-        <input type="search" id="search-input" class="input-field" placeholder="Marka, parfüm veya nota ara..." autocomplete="off">
-        <button type="button" id="search-clear-btn" class="search-clear-btn hidden" data-action="clear-search" title="Temizle">✕</button>
+        <input type="search" id="search-input" class="input-field" aria-label="Marka, parfüm veya nota ara" placeholder="Marka, parfüm veya nota ara..." autocomplete="off">
+        <button type="button" id="search-clear-btn" class="search-clear-btn hidden" data-action="clear-search" title="Temizle" aria-label="Aramayı temizle">✕</button>
       </div>
       <button type="button" id="toggle-filters-btn" class="btn btn-subtle btn-icon filter-toggle-btn" data-action="toggle-filters" aria-expanded="false" title="Filtrele ve Sırala">
         <svg class="svg-ic" style="width:18px;height:18px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="9" cy="6" r="2.2" fill="currentColor"/><circle cx="15" cy="12" r="2.2" fill="currentColor"/><circle cx="10" cy="18" r="2.2" fill="currentColor"/></svg>
@@ -76,17 +76,17 @@
     <!-- Açılır / Kapanır Filtre & Sıralama Çekmecesi -->
     <div id="advanced-filters-drawer" class="advanced-filters-drawer hidden">
       <div class="filter-drawer-grid">
-        <select id="brand-filter-select" class="input-field" title="Marka Filtresi">
+        <select id="brand-filter-select" class="input-field" aria-label="Marka filtresi" title="Marka Filtresi">
           <option value="Tümü">Tüm Markalar</option>
         </select>
-        <select id="sort-select" class="input-field" title="Sıralama">
+        <select id="sort-select" class="input-field" aria-label="Sıralama" title="Sıralama">
           <option value="az" selected>Sırala: A'dan Z'ye (Alfabetik)</option>
           <option value="default">Sırala: Önerilen</option>
           <option value="price-asc">Fiyat: Artan</option>
           <option value="price-desc">Fiyat: Azalan</option>
           <option value="discount-desc">İndirim: En Yüksek</option>
         </select>
-        <select id="ml-select" class="input-field" title="Hacim (ml) Filtresi">
+        <select id="ml-select" class="input-field" aria-label="Hacim (ml) filtresi" title="Hacim (ml) Filtresi">
           <option value="Tümü">Tüm Hacimler</option>
         </select>
       </div>
@@ -111,7 +111,7 @@
 
   <!-- SONUÇ SAYACI -->
   <div class="results-meta">
-    <span id="results-count-text">Yükleniyor...</span>
+    <span id="results-count-text" aria-live="polite" aria-atomic="true">Yükleniyor...</span>
   </div>
 
   <!-- ÜRÜN LİSTESİ (Başlangıçta #1 Skeleton gösterilir) -->
@@ -178,7 +178,7 @@
     <div class="sheet-handle"></div>
     <div class="dialog-header">
       <h3 class="editorial-font" style="margin:0;font-size:18px;">Sipariş Sepetim</h3>
-      <button type="button" class="btn btn-subtle btn-icon" style="min-height:34px;width:34px;" data-action="close-dialog" data-target="cart-dialog">✕</button>
+      <button type="button" class="btn btn-subtle btn-icon" style="min-height:34px;width:34px;" aria-label="Kapat" data-action="close-dialog" data-target="cart-dialog">✕</button>
     </div>
     <div class="dialog-body">
       <div id="cart-items" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;"></div>
@@ -187,6 +187,7 @@
         <span id="cart-final-total" style="font-size:18px;font-weight:900;color:#8f3822;">₺0</span>
       </div>
       <div class="form-section" style="margin-bottom:12px;">
+        <label for="cart-customer" class="sr-only">Adınız / Teslimat notunuz</label>
         <input id="cart-customer" class="input-field" placeholder="Adınız / Teslimat Notunuz (Opsiyonel)">
       </div>
 
@@ -205,12 +206,12 @@
     <div class="sheet-handle"></div>
     <div class="dialog-header">
       <h3 class="editorial-font" style="margin:0;font-size:18px;">✨ Akıllı Koku Danışmanı</h3>
-      <button type="button" class="btn btn-subtle btn-icon" style="min-height:34px;width:34px;" data-action="close-dialog" data-target="advisor-dialog">✕</button>
+      <button type="button" class="btn btn-subtle btn-icon" style="min-height:34px;width:34px;" aria-label="Kapat" data-action="close-dialog" data-target="advisor-dialog">✕</button>
     </div>
     <div class="dialog-body">
       <div class="form-grid-2" style="margin-bottom:10px;">
         <div>
-          <label class="form-label">Cinsiyet</label>
+          <label class="form-label" for="adv-gender">Cinsiyet</label>
           <select id="adv-gender" class="input-field">
             <option value="Tümü">Fark Etmez</option>
             <option value="Kadın">Kadın</option>
@@ -219,7 +220,7 @@
           </select>
         </div>
         <div>
-          <label class="form-label">Mevsim / Ortam</label>
+          <label class="form-label" for="adv-season">Mevsim / Ortam</label>
           <select id="adv-season" class="input-field">
             <option value="Yaz">Yaz / Gündüz</option>
             <option value="Kış">Kış / Gece</option>
@@ -228,7 +229,7 @@
           </select>
         </div>
         <div>
-          <label class="form-label">Koku Tercihi</label>
+          <label class="form-label" for="adv-tone">Koku Tercihi</label>
           <select id="adv-tone" class="input-field">
             <option value="Tümü">Tüm Tonlar</option>
             <option value="Oryantal">Oryantal / Baharatlı</option>
@@ -240,7 +241,7 @@
           </select>
         </div>
         <div>
-          <label class="form-label">Maks. Bütçe (₺)</label>
+          <label class="form-label" for="adv-budget">Maks. Bütçe (₺)</label>
           <input type="number" id="adv-budget" value="3000" class="input-field">
         </div>
       </div>
@@ -256,7 +257,7 @@
     <div class="sheet-handle"></div>
     <div class="dialog-header">
       <h3 class="editorial-font" style="margin:0;font-size:18px;">⚖️ Parfüm Karşılaştırma</h3>
-      <button type="button" class="btn btn-subtle btn-icon" style="min-height:34px;width:34px;" data-action="close-dialog" data-target="compare-dialog">✕</button>
+      <button type="button" class="btn btn-subtle btn-icon" style="min-height:34px;width:34px;" aria-label="Kapat" data-action="close-dialog" data-target="compare-dialog">✕</button>
     </div>
     <div class="dialog-body" id="compare-body"></div>
   </div>
@@ -268,14 +269,14 @@
     <div class="sheet-handle"></div>
     <div class="dialog-header">
       <h3 class="editorial-font" style="margin:0;font-size:17px;">📲 Uygulamayı Yükle</h3>
-      <button type="button" class="btn btn-subtle btn-icon" style="min-height:32px;width:32px;" data-action="close-dialog" data-target="pwa-install-dialog">✕</button>
+      <button type="button" class="btn btn-subtle btn-icon" style="min-height:32px;width:32px;" aria-label="Kapat" data-action="close-dialog" data-target="pwa-install-dialog">✕</button>
     </div>
     <div class="dialog-body" id="pwa-install-body" style="font-size:13px;line-height:1.55;color:#4a3529;"></div>
   </div>
 </dialog>
 
-<script src="./snow.js?v=37" defer></script>
-<script src="./strip-scroll.js?v=37" defer></script>
-<script src="./app.js?v=37" defer></script>
+<script src="./snow.js?v=38" defer></script>
+<script src="./strip-scroll.js?v=38" defer></script>
+<script src="./app.js?v=38" defer></script>
 </body>
 </html>

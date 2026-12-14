@@ -1,4 +1,4 @@
-/* MIREVÉ | PARFUM v36 — Kar Yağışı Efekti (#86): sprite tabanlı, katmanlı, gerçekçi taneler */
+/* MIREVÉ | PARFUM v38 — Kar Yağışı Efekti (#86): sprite tabanlı, katmanlı, gerçekçi taneler */
 (function () {
   const canvas = document.getElementById('snow-canvas');
   if (!canvas) return;
@@ -193,4 +193,14 @@
     buildSprites(spriteCol);
   });
   if (reduceMq && reduceMq.addEventListener) reduceMq.addEventListener('change', apply);
+
+  // Sekme gizliyken animasyonu durdur (pil/CPU), görününce kaldığı yerden devam ettir
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = null;
+    } else if (running && !rafId) {
+      rafId = requestAnimationFrame(frame);
+    }
+  });
 })();
