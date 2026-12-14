@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  const APP_VER = '37';
+  const APP_VER = '38';
   const DEFAULT_WA_PHONE = '905374709906';
 
   /* #36 Inline SVG İkon Seti (FontAwesome CDN kaldırıldı) */
