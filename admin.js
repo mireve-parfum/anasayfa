@@ -462,6 +462,8 @@
       const v = await verifyGitHubAccess(rec.owner, rec.repo, token);
       if (!v.ok) {
         token = '';
+        passInp.value = '';
+        resetPassVisibility();
         showUnlockError('Şifre doğru, ancak kayıtlı token kullanılamadı: ' + v.msg +
           ' Kasayı silmek için "Bu cihazdan unut", yeni token için "Başka token gir" seçin.');
         $('login-forget-vault')?.focus();
@@ -847,7 +849,7 @@
       const uploaded = await uploadPendingImages(owner, repo, headers);
       // 2) products.json en son
       let sha = '';
-      const getRes = await fetch(apiUrl, { headers });
+      const getRes = await fetch(apiUrl, { headers, cache: 'no-store' });
       if (getRes.ok) {
         const meta = await getRes.json();
         sha = meta.sha || '';
@@ -965,7 +967,7 @@
       try {
         res = await put('');
         if (res.status === 422) { // dosya zaten var (önceki yarım kalan deneme): sha ile üzerine yaz
-          const g = await fetch(url, { headers });
+          const g = await fetch(url, { headers, cache: 'no-store' });
           if (g.ok) { const meta = await g.json(); res = await put(meta.sha); }
         }
       } catch (e) {
