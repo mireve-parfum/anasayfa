@@ -7,7 +7,7 @@
   if (!S || !window.MIREVE_ADMIN_PAGE) return;
   const { esc, safeImg, showToast, getDiscountInfo, normalizeProduct } = S;
 
-  let pendingSingleImg = '';
+  let pendingSingle = null; // { img, thumb } — yeni seçilen, henüz yüklenmemiş görsel
   let shareProductId = null;
   let shareFormat = '9:16'; // #74 Sadece Yöneticide: '9:16' veya '1:1'
 
@@ -481,12 +481,19 @@
       openLoginDialog(); // değişiklikler bellekte korunur
       return;
     }
+    if (navigator.onLine === false) {
+      showToast('İnternet bağlantısı yok — canlıya yayınlama yapılamaz.', true);
+      return;
+    }
     const btn = document.getElementById('btn-publish');
     if (btn) btn.disabled = true;
     showToast('GitHub\'a yükleniyor...');
     try {
       const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/products.json`;
       const headers = { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' };
+      // 1) Görseller önce (products.json hiçbir zaman henüz var olmayan dosyaya işaret etmesin)
+      const uploaded = await uploadPendingImages(owner, repo, headers);
+      // 2) products.json en son
       let sha = '';
       const getRes = await fetch(apiUrl, { headers });
       if (getRes.ok) {
@@ -501,42 +508,125 @@
       });
       if (!putRes.ok) {
         const errData = await putRes.json().catch(() => ({}));
-        throw new Error(errData.message || ('HTTP ' + putRes.status));
+        throw new Error(ghHttpMessage(putRes.status, errData.message) + (uploaded ? ` (${uploaded} görsel yüklendi, katalog yayınlanamadı; tekrar denemeniz yeterli.)` : ''));
       }
       S.hasUnsavedChanges = false;
       S.initialProductsSnapshot = JSON.parse(JSON.stringify(S.products));
       const st = document.getElementById('publish-status');
       if (st) st.textContent = '✓ Canlıya yayınlandı! (GitHub Pages ~1 dk içinde güncellenir)';
-      showToast('✓ Başarıyla canlıya yayınlandı!');
+      showToast(uploaded ? `✓ Canlıya yayınlandı (${uploaded} görsel dosyası dahil)` : '✓ Başarıyla canlıya yayınlandı!');
     } catch (err) {
-      showToast('Yayınlama hatası: ' + err.message, true);
+      const net = err instanceof TypeError;
+      showToast('Yayınlama hatası: ' + (net ? 'GitHub\'a ulaşılamadı (ağ hatası). Bağlantınızı kontrol edip tekrar deneyin.' : err.message), true);
     } finally {
       if (btn) btn.disabled = false;
     }
   }
 
-  /* --- #97 OTOMATİK GÖRSEL SIKIŞTIRMA & WEBP DÖNÜŞÜMÜ + #37 LAZY JSZIP --- */
-  function compressToWebP(file) {
+  /* --- #97 GÖRSEL KÜÇÜLTME: base64 JSON'a gömülmez; dosya olarak gorsel/ klasörüne yüklenir ---
+     Seçilen görsel tarayıcıda küçültülür (tam ~800px + küçük ~400px, webp; olmazsa jpeg).
+     Yayına kadar bellekte (Blob) tutulur; "Canlıya Yayınla" önce dosyaları, en son products.json'u gönderir. */
+  S.localImages = S.localImages || {};      // yol -> blob: URL (yalnız yönetici oturumunda önizleme için)
+  const pendingUploads = new Map();          // yol -> Blob (henüz GitHub'a gönderilmedi)
+
+  function canvasToBlob(canvas, type, q) {
+    return new Promise(resolve => canvas.toBlob(b => resolve(b), type, q));
+  }
+
+  async function resizeToBlob(img, maxW, q) {
+    const scale = Math.min(1, maxW / img.width);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(img.width * scale));
+    canvas.height = Math.max(1, Math.round(img.height * scale));
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    let blob = await canvasToBlob(canvas, 'image/webp', q);
+    if (!blob || blob.type !== 'image/webp') blob = await canvasToBlob(canvas, 'image/jpeg', Math.min(0.85, q + 0.02));
+    if (!blob) throw new Error('Tarayıcı görseli dönüştüremedi.');
+    return blob;
+  }
+
+  function loadImageFromFile(file) {
     return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const img = new Image();
-        img.onload = () => {
-          const maxW = 800;
-          const scale = Math.min(1, maxW / img.width);
-          const canvas = document.createElement('canvas');
-          canvas.width = Math.round(img.width * scale);
-          canvas.height = Math.round(img.height * scale);
-          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-          const webp = canvas.toDataURL('image/webp', 0.80);
-          resolve(webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/jpeg', 0.82));
-        };
-        img.onerror = reject;
-        img.src = reader.result;
-      };
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Dosya geçerli bir görsel değil.')); };
+      img.src = url;
     });
+  }
+
+  /* Görseli küçültür, bellekte bekletir; ürüne yazılacak { img, thumb } yollarını döndürür. */
+  async function stageImage(file) {
+    const img = await loadImageFromFile(file);
+    const full = await resizeToBlob(img, 800, 0.80);
+    const small = await resizeToBlob(img, 400, 0.78);
+    const ext = full.type === 'image/webp' ? 'webp' : 'jpg';
+    const extT = small.type === 'image/webp' ? 'webp' : 'jpg';
+    const base = 'urun_y' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const imgPath = `./gorsel/${base}.${ext}`;
+    const thumbPath = `./gorsel/${base}_t.${extT}`;
+    [[imgPath, full], [thumbPath, small]].forEach(([path, blob]) => {
+      pendingUploads.set(path, blob);
+      S.localImages[path] = URL.createObjectURL(blob);
+    });
+    return { img: imgPath, thumb: thumbPath };
+  }
+
+  function blobToBase64(blob) {
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(String(r.result).split(',')[1] || '');
+      r.onerror = () => reject(new Error('Dosya okunamadı.'));
+      r.readAsDataURL(blob);
+    });
+  }
+
+  function ghHttpMessage(status, apiMsg) {
+    if (status === 401) return 'Token geçersiz veya süresi dolmuş (401). Yeniden giriş yapın.';
+    if (status === 403) return 'GitHub erişimi reddetti veya istek limiti aşıldı (403). Biraz sonra tekrar deneyin.';
+    if (status === 404) return 'Depo bulunamadı ya da token\'ın erişimi yok (404).';
+    if (status === 409) return 'Depo başka bir değişiklikle çakıştı (409). Sayfayı yenilemeden tekrar deneyin.';
+    if (status === 413) return 'Dosya GitHub için çok büyük (413).';
+    return (apiMsg || 'HTTP ' + status);
+  }
+
+  /* Yayında kullanılan bekleyen görselleri gorsel/ altına yükler. Hata olursa Error fırlatır (products.json gönderilmez). */
+  async function uploadPendingImages(owner, repo, headers) {
+    const used = new Set();
+    S.products.forEach(p => { used.add(p.img); if (p.thumb) used.add(p.thumb); });
+    // Artık hiçbir üründe kullanılmayan bekleyenleri at
+    for (const path of Array.from(pendingUploads.keys())) { if (!used.has(path)) pendingUploads.delete(path); }
+    const list = Array.from(pendingUploads.entries());
+    let done = 0;
+    for (const [path, blob] of list) {
+      const rel = path.replace(/^\.\//, '');
+      const url = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${rel.split('/').map(encodeURIComponent).join('/')}`;
+      showToast(`Görsel yükleniyor (${done + 1}/${list.length})...`);
+      let content;
+      try { content = await blobToBase64(blob); } catch (e) { throw new Error(`Görsel okunamadı (${rel}).`); }
+      const put = sha => fetch(url, {
+        method: 'PUT',
+        headers: Object.assign({ 'Content-Type': 'application/json' }, headers),
+        body: JSON.stringify({ message: 'MIREVÉ görsel yükleme: ' + rel, content, sha: sha || undefined })
+      });
+      let res;
+      try {
+        res = await put('');
+        if (res.status === 422) { // dosya zaten var (önceki yarım kalan deneme): sha ile üzerine yaz
+          const g = await fetch(url, { headers });
+          if (g.ok) { const meta = await g.json(); res = await put(meta.sha); }
+        }
+      } catch (e) {
+        throw new Error(`Görsel yüklenemedi (${rel}): ağ hatası, GitHub'a ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin. Katalog (products.json) yayınlanmadı.`);
+      }
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(`Görsel yüklenemedi (${rel}): ${ghHttpMessage(res.status, errData.message)} Katalog (products.json) yayınlanmadı.`);
+      }
+      pendingUploads.delete(path);
+      done++;
+    }
+    return done;
   }
 
   function loadJSZip() {
@@ -552,7 +642,7 @@
 
   function openStudioModal(editId) {
     const p = editId ? S.products.find(x => x.id === editId) : null;
-    pendingSingleImg = p ? p.img : '';
+    pendingSingle = null;
     const dlg = document.getElementById('admin-studio-dialog');
     dlg.innerHTML = `
       <div class="dialog-sheet">
@@ -563,9 +653,9 @@
         </div>
         <form id="studio-form" class="dialog-body" style="display:flex;flex-direction:column;gap:10px;">
           <div style="display:flex;gap:12px;align-items:center;">
-            <img id="st-preview" src="${safeImg(pendingSingleImg)}" style="width:72px;height:90px;object-fit:cover;border-radius:10px;border:1px solid #d8c3b0;">
+            <img id="st-preview" src="${safeImg(p ? (p.thumb || p.img) : '')}" alt="Önizleme" width="72" height="90" style="width:72px;height:90px;object-fit:cover;border-radius:10px;border:1px solid #d8c3b0;">
             <div style="flex:1;">
-              <label class="form-label">Fotoğraf (Otomatik 800px WebP Sıkıştırma #97)</label>
+              <label class="form-label">Fotoğraf (Tarayıcıda 800px WebP; dosya olarak yüklenir)</label>
               <input type="file" id="st-file" accept="image/*" class="input-field" style="padding:6px;">
             </div>
           </div>
@@ -613,10 +703,10 @@
       const f = e.target.files?.[0];
       if (!f) return;
       try {
-        pendingSingleImg = await compressToWebP(f);
-        dlg.querySelector('#st-preview').src = pendingSingleImg;
-        showToast('✓ Fotoğraf WebP (800px) olarak sıkıştırıldı');
-      } catch (err) { showToast('Fotoğraf işlenemedi', true); }
+        pendingSingle = await stageImage(f);
+        dlg.querySelector('#st-preview').src = S.localImages[pendingSingle.thumb];
+        showToast('✓ Fotoğraf küçültüldü; "Canlıya Yayınla" ile gorsel/ klasörüne yüklenecek');
+      } catch (err) { showToast('Fotoğraf işlenemedi: ' + (err && err.message ? err.message : 'bilinmeyen hata'), true); }
     });
 
     dlg.querySelector('#st-zip')?.addEventListener('change', async e => {
@@ -631,21 +721,23 @@
             for (const [name, entry] of Object.entries(zip.files)) {
               if (!entry.dir && /\.(jpe?g|png|webp)$/i.test(name)) {
                 const blob = await entry.async('blob');
-                const dataUrl = await compressToWebP(blob);
+                const st = await stageImage(blob);
                 const nextId = Math.max(0, ...S.products.map(x => x.id)) + 1;
-                S.products.unshift(normalizeProduct({ id: nextId, brand: 'Etiketlenecek', name: name.replace(/\.[^.]+$/, ''), img: dataUrl, price: 2345 }, nextId));
+                S.products.unshift(normalizeProduct({ id: nextId, brand: 'Etiketlenecek', name: name.replace(/\.[^.]+$/, ''), img: st.img, thumb: st.thumb, price: 2345 }, nextId));
                 added++;
               }
             }
           } catch (err) { showToast('ZIP okunamadı: ' + err.message, true); }
         } else if (f.type.startsWith('image/')) {
-          const dataUrl = await compressToWebP(f);
-          const nextId = Math.max(0, ...S.products.map(x => x.id)) + 1;
-          S.products.unshift(normalizeProduct({ id: nextId, brand: 'Etiketlenecek', name: f.name.replace(/\.[^.]+$/, ''), img: dataUrl, price: 2345 }, nextId));
-          added++;
+          try {
+            const st = await stageImage(f);
+            const nextId = Math.max(0, ...S.products.map(x => x.id)) + 1;
+            S.products.unshift(normalizeProduct({ id: nextId, brand: 'Etiketlenecek', name: f.name.replace(/\.[^.]+$/, ''), img: st.img, thumb: st.thumb, price: 2345 }, nextId));
+            added++;
+          } catch (err) { showToast(`"${f.name}" işlenemedi: ${err.message}`, true); }
         }
       }
-      if (added) { markChanged(); S.render(); dlg.close(); showToast(`✓ ${added} fotoğraf WebP olarak eklendi`); }
+      if (added) { markChanged(); S.render(); dlg.close(); showToast(`✓ ${added} fotoğraf eklendi (yayında gorsel/ klasörüne yüklenecek)`); }
     });
 
     dlg.querySelector('#st-delete')?.addEventListener('click', () => {
@@ -667,7 +759,7 @@
         price: Number(document.getElementById('st-price').value) || 0,
         marketPrice: Number(document.getElementById('st-mprice').value) || 0,
         stock: Number(document.getElementById('st-stock').value) || 0,
-        img: pendingSingleImg || p?.img || '',
+        img: pendingSingle ? pendingSingle.img : (p?.img || ''),
         notes: {
           top: document.getElementById('st-ntop').value.trim(),
           mid: document.getElementById('st-nmid').value.trim(),
@@ -675,7 +767,9 @@
         },
         desc: document.getElementById('st-desc').value.trim()
       };
-      if (p) Object.assign(p, normalizeProduct(obj, p.id));
+      const newThumb = pendingSingle ? pendingSingle.thumb : (p?.thumb || '');
+      if (newThumb) obj.thumb = newThumb;
+      if (p) { if (!newThumb) delete p.thumb; Object.assign(p, normalizeProduct(obj, p.id)); }
       else S.products.unshift(normalizeProduct(obj, obj.id));
       markChanged(); S.render(); dlg.close();
       showToast('✓ Ürün kaydedildi');

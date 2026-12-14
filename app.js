@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  const APP_VER = '35';
+  const APP_VER = '37';
   /* Yönetim sayfası bayrağı: yalnız yönetim sayfası <html data-admin-page="1"> taşır.
      (CSP script-src 'self' olduğu için satır içi <script> ile bayrak verilemiyor.) */
   const IS_ADMIN_PAGE = document.documentElement.getAttribute('data-admin-page') === '1';
@@ -134,18 +134,24 @@
   }
   STATE.normTR = normTR;
 
+  /* Yalnız güvenli görsel kaynakları: ./gorsel/…, https://… ve data:image/(png|jpeg|webp|gif). Çıktı HTML özniteliği için kaçışlıdır. */
   function safeImg(src) {
-    let s = String(src || '').trim();
-    if (!s) return FALLBACK_SVG;
-    if (s.startsWith('data:image/') || s.startsWith('https://')) return s;
-    if (s.startsWith('./images/')) s = s.slice(9);
-    else if (s.startsWith('images/')) s = s.slice(7);
-    const clean = s.split('?')[0];
-    if (/^(\.\/)?[a-zA-Z0-9_-]+\.(webp|jpg|jpeg|png)$/i.test(clean)) {
-      return clean + '?v=' + APP_VER;
+    const s = String(src || '').trim();
+    if (!s) return esc(FALLBACK_SVG);
+    if (/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/i.test(s)) return esc(s);
+    if (/^https:\/\/[^\s"'<>\\]+$/i.test(s)) return esc(s);
+    const m = s.match(/^(?:\.\/)?gorsel\/([a-zA-Z0-9_-]+\.(?:webp|jpe?g|png))$/);
+    if (m) {
+      const path = './gorsel/' + m[1];
+      // Yönetici oturumunda henüz yüklenmemiş (bekleyen) görselin yerel önizlemesi
+      const local = STATE.localImages && STATE.localImages[path];
+      return esc(typeof local === 'string' && local.startsWith('blob:') ? local : path);
     }
-    return FALLBACK_SVG;
+    return esc(FALLBACK_SVG);
   }
+  /* Kart / şerit / küçük önizleme için thumb (yoksa img) */
+  function thumbImg(p) { return safeImg((p && (p.thumb || p.img)) || ''); }
+  STATE.thumbImg = thumbImg;
   STATE.safeImg = safeImg;
 
   function normalizeWaPhone(raw) {
@@ -195,6 +201,7 @@
     p.marketPrice = Math.max(0, Number(p.marketPrice) || 0);
     p.stock = Math.max(0, Number(p.stock ?? 1));
     p.img = String(p.img || '');
+    if (p.thumb !== undefined) p.thumb = String(p.thumb || '');
     p.notes = Object.assign({ top: '', mid: '', base: '' }, p.notes || {});
     p.accords = Array.isArray(p.accords) ? p.accords : [];
     p.seasons = Object.assign({ spring: 50, summer: 50, fall: 50, winter: 50 }, p.seasons || {});
@@ -575,7 +582,7 @@
     const nav = document.getElementById('brand-navigation-slot');
     if (nav) {
       const brandFirstImg = {};
-      pool.forEach(p => { if (!brandFirstImg[p.brand]) brandFirstImg[p.brand] = safeImg(p.img); });
+      pool.forEach(p => { if (!brandFirstImg[p.brand]) brandFirstImg[p.brand] = thumbImg(p); });
       nav.innerHTML = `<div class="story-row no-scrollbar">
         <button type="button" class="story-btn ${STATE.activeBrand === 'Tümü' ? 'active' : ''}" data-action="set-brand" data-val="Tümü">
           <span class="story-ring" style="font-weight:800;font-size:12px;">TÜMÜ</span>
@@ -642,7 +649,7 @@
     return `
       <article class="p-card" data-id="${p.id}" ${dragAttrs}>
         <div class="p-media" data-action="open-detail" data-id="${p.id}">
-          <img class="p-img" src="${safeImg(p.img)}" alt="${esc(p.brand)} ${esc(p.name)}" ${prio} decoding="async">
+          <img class="p-img" src="${thumbImg(p)}" alt="${esc(p.brand)} ${esc(p.name)}" width="400" height="500" ${prio} decoding="async">
           <div class="p-top-left">
             ${disc.has ? `<span class="badge-pill badge-discount">-%${disc.pct}</span>` : ''}
             <span class="badge-pill badge-gender">${esc(p.gender)}</span>
@@ -708,7 +715,7 @@
           <div class="empty-suggests">
             ${top3.map(p => `
               <div class="recent-card" style="max-width:none;" data-action="open-detail" data-id="${p.id}">
-                <img src="${safeImg(p.img)}" alt="${esc(p.name)}" loading="lazy" decoding="async">
+                <img src="${thumbImg(p)}" alt="${esc(p.name)}" loading="lazy" decoding="async">
                 <div class="recent-card-body">
                   <div class="p-brand">${esc(p.brand)}</div>
                   <div style="font-weight:700;font-size:12px;">${esc(p.name)}</div>
@@ -773,7 +780,7 @@
     sec.classList.remove('hidden');
     row.innerHTML = list.map(p => `
       <div class="recent-card" data-action="open-detail" data-id="${p.id}">
-        <img src="${safeImg(p.img)}" alt="${esc(p.name)}" loading="lazy" decoding="async">
+        <img src="${thumbImg(p)}" alt="${esc(p.name)}" loading="lazy" decoding="async">
         <div class="recent-card-body">
           <div class="p-brand">${esc(p.brand)}</div>
           <div style="font-weight:700;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.name)}</div>
@@ -823,7 +830,7 @@
         <div class="dialog-body">
           <div class="detail-hero">
             <div class="detail-hero-media">
-              <img class="detail-hero-img" src="${safeImg(p.img)}" alt="${esc(p.name)}">
+              <img class="detail-hero-img" src="${safeImg(p.img)}" alt="${esc(p.name)}" width="800" height="800" decoding="async">
             </div>
             <div class="detail-hero-info">
               <div class="detail-badges-row">
@@ -860,7 +867,7 @@
             <div class="similar-grid">
               ${similar.map(s => `
                 <button type="button" class="similar-card" data-action="open-detail" data-id="${s.id}">
-                  <img src="${safeImg(s.img)}" alt="${esc(s.name)}" loading="lazy" decoding="async">
+                  <img src="${thumbImg(s)}" alt="${esc(s.name)}" loading="lazy" decoding="async">
                   <div style="padding:6px;">
                     <div class="p-brand" style="font-size:12px;">${esc(s.brand)}</div>
                     <div style="font-weight:700;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(s.name)}</div>
@@ -1008,7 +1015,7 @@
     const body = document.getElementById('compare-body');
     const col = p => `
       <div class="compare-col">
-        <img src="${safeImg(p.img)}" alt="${esc(p.name)}" style="width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:10px;margin-bottom:8px;">
+        <img src="${safeImg(p.img)}" alt="${esc(p.name)}" loading="lazy" decoding="async" style="width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:10px;margin-bottom:8px;">
         <div class="p-brand">${esc(p.brand)}</div>
         <div class="editorial-font" style="font-weight:700;font-size:15px;">${esc(p.name)}</div>
         <div style="font-weight:900;font-size:16px;color:var(--price-color);margin:4px 0;">₺${p.price.toLocaleString('tr-TR')}</div>
@@ -1052,7 +1059,7 @@
     const out = document.getElementById('advisor-results');
     out.innerHTML = scored.map(({ p, pct, reason }) => `
       <div style="display:flex;gap:10px;align-items:center;background:#faf6f0;border:1px solid #eadccf;border-radius:14px;padding:9px;cursor:pointer;" data-action="open-detail" data-id="${p.id}">
-        <img src="${safeImg(p.img)}" alt="${esc(p.name)}" style="width:54px;height:68px;object-fit:cover;border-radius:10px;">
+        <img src="${thumbImg(p)}" alt="${esc(p.name)}" loading="lazy" decoding="async" width="54" height="68" style="width:54px;height:68px;object-fit:cover;border-radius:10px;">
         <div style="min-width:0;flex:1;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
             <span class="p-brand">${esc(p.brand)}</span>
@@ -1403,7 +1410,8 @@
       }
       const list = Array.isArray(data) ? data : (data.products || []);
       STATE.products = list.map(normalizeProduct);
-      STATE.initialProductsSnapshot = JSON.parse(JSON.stringify(STATE.products));
+      // Yalnız yönetim sayfasında değişiklik özeti için ilk durum kopyası gerekir; herkese açık sayfada kopya yok
+      if (window.MIREVE_ADMIN_PAGE) STATE.initialProductsSnapshot = JSON.parse(JSON.stringify(STATE.products));
     } catch (err) {
       document.getElementById('content-area').innerHTML = `
         <div class="empty-state">
