@@ -7,6 +7,21 @@
      (CSP script-src 'self' olduğu için satır içi <script> ile bayrak verilemiyor.) */
   const IS_ADMIN_PAGE = document.documentElement.getAttribute('data-admin-page') === '1';
   window.MIREVE_ADMIN_PAGE = IS_ADMIN_PAGE;
+  /* Yönetim oturumu anahtarları (sessionStorage). Herkese açık sayfada hiçbir üçüncü taraf betik
+     (analitik) yüklenmeden ÖNCE silinir; yönetimden mağazaya dönüldüğünde token sekmede kalmaz. */
+  const ADMIN_SESSION_KEYS = ['pd_gh_token', 'pd_admin_ok'];
+  function clearAdminSession() {
+    try { ADMIN_SESSION_KEYS.forEach(k => sessionStorage.removeItem(k)); } catch (e) {}
+  }
+  window.MIREVE_CLEAR_ADMIN_SESSION = clearAdminSession;
+  if (!IS_ADMIN_PAGE) clearAdminSession();
+  else {
+    /* Yönetim sayfası "Mağazaya Dön" bağlantısı: gezinmeden önce oturum token'ını sil */
+    document.addEventListener('click', e => {
+      const t = e.target;
+      if (t && t.closest && t.closest('[data-clear-admin-session]')) clearAdminSession();
+    }, true);
+  }
   const DEFAULT_WA_PHONE = '905374709906';
 
   /* #36 Inline SVG İkon Seti (FontAwesome CDN kaldırıldı) */
@@ -1458,7 +1473,7 @@
     render();
     setupInfiniteScroll();
     if (window.setSnowActive) window.setSnowActive(STATE.siteConfig.snowEffect !== false);
-    if (!IS_ADMIN_PAGE) loadAnalytics(STATE.siteConfig.analyticsCode);
+    if (!IS_ADMIN_PAGE) { clearAdminSession(); loadAnalytics(STATE.siteConfig.analyticsCode); }
 
     const openId = Number(params.get('urun'));
     if (openId && STATE.products.some(p => p.id === openId)) {
@@ -1466,6 +1481,7 @@
     }
 
     /* Yönetici modu yalnız yönetim sayfasında ve yalnız GitHub token doğrulanınca açılır */
+    if (IS_ADMIN_PAGE && window.top !== window.self) return; // çerçeve içinde yönetim modülü yüklenmez
     if (IS_ADMIN_PAGE) {
       loadAdminScript()
         .then(adm => adm.initAdminPage())
