@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  const APP_VER = '41';
+  const APP_VER = '42';
   /* Yönetim sayfası bayrağı: yalnız yönetim sayfası <html data-admin-page="1"> taşır.
      (CSP script-src 'self' olduğu için satır içi <script> ile bayrak verilemiyor.) */
   const IS_ADMIN_PAGE = document.documentElement.getAttribute('data-admin-page') === '1';
@@ -925,6 +925,21 @@
     if (dlg && dlg.open) renderCartModal();
   }
 
+  function trackCartOrder(channel) {
+    const rows = STATE.cart.map(c => {
+      const p = STATE.products.find(x => x.id === c.id);
+      return p ? { p, qty: c.qty } : null;
+    }).filter(Boolean);
+    if (!rows.length) return;
+    const qty = rows.reduce((t, r) => t + r.qty, 0);
+    const names = rows.map(r => productLabel(r.p)).join(' | ').slice(0, 300);
+    trackEvent(`Sepet siparişi (${channel}): ${rows.length} ürün, ${qty} adet`, names);
+    rows.slice(0, 10).forEach(r => {
+      const lbl = productLabel(r.p);
+      trackEvent(`Sepetten sipariş: ${lbl}`, lbl);
+    });
+  }
+
   function composeOrderMessage() {
     const rows = STATE.cart.map(c => {
       const p = STATE.products.find(x => x.id === c.id);
@@ -1226,6 +1241,9 @@
     });
 
     // Global click delegation
+    document.addEventListener('click', e => {
+      if (e.target.closest('#bar-wa-direct, #modal-wa-direct')) trackCartOrder('WhatsApp');
+    });
     document.addEventListener('click', async e => {
       const btn = e.target.closest('[data-action]');
       if (!btn) return;
@@ -1253,6 +1271,7 @@
         renderCartModal();
         document.getElementById('cart-dialog').showModal();
       } else if (act === 'cart-ig') {
+        trackCartOrder('Instagram');
         openInstagramDM(composeOrderMessage());
       } else if (act === 'general-ig') {
         openInstagramDM('Merhaba, MIREVÉ | PARFUM kataloğunuzdan sipariş vermek istiyorum.');
