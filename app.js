@@ -3,6 +3,10 @@
   'use strict';
 
   const APP_VER = '35';
+  /* Yönetim sayfası bayrağı: yalnız yönetim sayfası <html data-admin-page="1"> taşır.
+     (CSP script-src 'self' olduğu için satır içi <script> ile bayrak verilemiyor.) */
+  const IS_ADMIN_PAGE = document.documentElement.getAttribute('data-admin-page') === '1';
+  window.MIREVE_ADMIN_PAGE = IS_ADMIN_PAGE;
   const DEFAULT_WA_PHONE = '905374709906';
 
   /* #36 Inline SVG İkon Seti (FontAwesome CDN kaldırıldı) */
@@ -78,7 +82,6 @@
       layout: 'mobile-app',
       snowEffect: true,
       analyticsCode: '',
-      adminPinHash: '0423acf4e3692639ca2cc07427002220d10b07b19654cfaa53e46b19e80467b4',
       campaign: {
         enabled: true,
         badge: '❄ YENİ YIL İNDİRİMLERİ 2027',
@@ -92,6 +95,7 @@
     initialProductsSnapshot: [],
     activeArch: 'mobile-app',
     isAdmin: false,
+    isAdminPage: IS_ADMIN_PAGE,
     hasUnsavedChanges: false,
     searchQuery: '',
     activeBrand: 'Tümü',
@@ -1316,7 +1320,7 @@
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } else if (act === 'switch-theme') {
         switchTheme(btn.dataset.themeId, true);
-      } else if (act.startsWith('admin-')) {
+      } else if (act.startsWith('admin-') && IS_ADMIN_PAGE) {
         try {
           const adm = await loadAdminScript();
           adm.handleAction(act, btn);
@@ -1371,17 +1375,6 @@
     window.addEventListener('online', () => { syncOnline(); showToast('✓ İnternet bağlantısı geri geldi.'); });
     window.addEventListener('offline', () => { syncOnline(); showToast('İnternet bağlantısı kesildi.', true); });
     syncOnline();
-
-    /* PIN Formu -> admin.js üzerinden doğrula */
-    document.getElementById('pin-form')?.addEventListener('submit', async e => {
-      e.preventDefault();
-      try {
-        const adm = await loadAdminScript();
-        await adm.verifyPin();
-      } catch (err) {
-        showToast('Yönetici modülü yüklenemedi.', true);
-      }
-    });
   }
 
   /* --- BAŞLATMA --- */
@@ -1392,6 +1385,8 @@
     renderSkeleton();
     bindEvents();
     loadLocalLists();
+    /* Eski PIN akışından kalan yerel anahtarları temizle */
+    try { localStorage.removeItem('pd_admin_pin_hash'); sessionStorage.removeItem('pd_admin_ok'); } catch (e) {}
 
     try {
       /* #39 Sadece sürüm tabanlı önbellek kırıcı (Date.now() yok) */
@@ -1401,9 +1396,7 @@
       if (data.config) {
         STATE.siteConfig = Object.assign(STATE.siteConfig, data.config);
         if (data.config.campaign) STATE.siteConfig.campaign = Object.assign(STATE.siteConfig.campaign, data.config.campaign);
-        if (data.config.adminPinHash && /^[a-f0-9]{64}$/i.test(data.config.adminPinHash)) {
-          try { localStorage.setItem('pd_admin_pin_hash', data.config.adminPinHash.toLowerCase()); } catch (e) {}
-        }
+        delete STATE.siteConfig.adminPinHash; // eski PIN alanı artık kullanılmıyor
       }
       const list = Array.isArray(data) ? data : (data.products || []);
       STATE.products = list.map(normalizeProduct);
@@ -1436,20 +1429,18 @@
     render();
     setupInfiniteScroll();
     if (window.setSnowActive) window.setSnowActive(STATE.siteConfig.snowEffect !== false);
-    loadAnalytics(STATE.siteConfig.analyticsCode);
+    if (!IS_ADMIN_PAGE) loadAnalytics(STATE.siteConfig.analyticsCode);
 
     const openId = Number(params.get('urun'));
     if (openId && STATE.products.some(p => p.id === openId)) {
       setTimeout(() => openDetail(openId), 120);
     }
 
-    if (params.get('yonetim') === '1') {
-      if (sessionStorage.getItem('pd_admin_ok') === '1') {
-        loadAdminScript().then(adm => adm.enableAdminMode()).catch(() => {});
-      } else {
-        document.getElementById('pin-dialog').showModal();
-        setTimeout(() => document.getElementById('pin-input')?.focus(), 100);
-      }
+    /* Yönetici modu yalnız yönetim sayfasında ve yalnız GitHub token doğrulanınca açılır */
+    if (IS_ADMIN_PAGE) {
+      loadAdminScript()
+        .then(adm => adm.initAdminPage())
+        .catch(() => showToast('Yönetici modülü yüklenemedi.', true));
     }
   }
 

@@ -3,23 +3,13 @@
   'use strict';
 
   const S = window.MIREVE;
-  if (!S) return;
+  // Yalnız yönetim sayfası (data-admin-page="1") üzerinde çalışır
+  if (!S || !window.MIREVE_ADMIN_PAGE) return;
   const { esc, safeImg, showToast, getDiscountInfo, normalizeProduct } = S;
 
   let pendingSingleImg = '';
   let shareProductId = null;
   let shareFormat = '9:16'; // #74 Sadece Yöneticide: '9:16' veya '1:1'
-
-  async function sha256Hex(str) {
-    if (window.crypto && window.crypto.subtle) {
-      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
-      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
-    }
-    // Basit yedek (yalnızca HTTP yerel test için)
-    let h = 0;
-    for (let i = 0; i < str.length; i++) h = ((h << 5) - h) + str.charCodeAt(i) | 0;
-    return String(h);
-  }
 
   function markChanged() {
     S.hasUnsavedChanges = true;
@@ -76,32 +66,156 @@
     });
   }
 
-  /* --- YÖNETİCİ GİRİŞ / ÇIKIŞ --- */
-  const DEFAULT_PIN_HASH = '0423acf4e3692639ca2cc07427002220d10b07b19654cfaa53e46b19e80467b4';
+  /* --- #84 TOKEN SAKLAMA ---
+     Varsayılan: yalnız sessionStorage (sekme kapanınca silinir).
+     localStorage yalnızca kullanıcı "sadece bu oturum" kutusunu kaldırırsa kullanılır. */
+  const GH_NAME_RE = /^[A-Za-z0-9._-]{1,100}$/;
 
-  function getActivePinHash() {
-    const localOverride = localStorage.getItem('pd_admin_pin_hash');
-    return (localOverride && /^[a-f0-9]{64}$/i.test(localOverride))
-      ? localOverride.toLowerCase()
-      : (S.siteConfig.adminPinHash || DEFAULT_PIN_HASH);
+  function getGhCreds() {
+    const owner = localStorage.getItem('pd_gh_owner') || '';
+    const repo = localStorage.getItem('pd_gh_repo') || '';
+    const sessionOnly = localStorage.getItem('pd_gh_session_only') !== '0';
+    const token = sessionStorage.getItem('pd_gh_token') || (sessionOnly ? '' : (localStorage.getItem('pd_gh_token') || ''));
+    return { owner, repo, token, sessionOnly };
   }
 
-  async function verifyPin() {
-    const inp = document.getElementById('pin-input');
-    const pin = (inp?.value || '').trim();
-    if (!pin) return;
-    const hash = await sha256Hex(pin);
-    if (hash === getActivePinHash()) {
-      sessionStorage.setItem('pd_admin_ok', '1');
-      document.getElementById('pin-error')?.classList.add('hidden');
-      if (inp) inp.value = '';
-      document.getElementById('pin-dialog').close();
-      enableAdminMode();
+  function saveGhCreds(owner, repo, token, sessionOnly) {
+    localStorage.setItem('pd_gh_owner', owner);
+    localStorage.setItem('pd_gh_repo', repo);
+    localStorage.setItem('pd_gh_session_only', sessionOnly ? '1' : '0');
+    if (sessionOnly) {
+      sessionStorage.setItem('pd_gh_token', token);
+      localStorage.removeItem('pd_gh_token');
     } else {
-      document.getElementById('pin-error')?.classList.remove('hidden');
+      localStorage.setItem('pd_gh_token', token);
+      sessionStorage.removeItem('pd_gh_token');
     }
   }
 
+  function clearGhToken() {
+    try { sessionStorage.removeItem('pd_gh_token'); localStorage.removeItem('pd_gh_token'); } catch (e) {}
+  }
+
+  /* --- GİRİŞ KAPISI: GitHub token doğrulaması ---
+     Token, GitHub API'ye yapılan bir GET ile doğrulanır ve depoda yazma (push) yetkisi aranır.
+     Not: Bu istemci tarafı bir kapıdır; asıl yetki kontrolünü yayınlama sırasında GitHub yapar. */
+  async function verifyGitHubAccess(owner, repo, token) {
+    if (!owner || !repo || !token) {
+      return { ok: false, msg: 'GitHub kullanıcı adı, depo adı ve token zorunludur.' };
+    }
+    if (!GH_NAME_RE.test(owner) || !GH_NAME_RE.test(repo)) {
+      return { ok: false, msg: 'Kullanıcı/depo adı geçersiz karakter içeriyor.' };
+    }
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 15000);
+    let res;
+    try {
+      res = await fetch(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, {
+        method: 'GET',
+        headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' },
+        cache: 'no-store',
+        signal: ctrl.signal
+      });
+    } catch (err) {
+      return {
+        ok: false,
+        msg: 'GitHub\'a ulaşılamadı (ağ hatası veya zaman aşımı). Token doğrulanamadığı için yönetici modu açılmadı. İnternet bağlantınızı kontrol edip tekrar deneyin.'
+      };
+    } finally {
+      clearTimeout(timer);
+    }
+    if (res.status === 401) return { ok: false, msg: 'Token geçersiz veya süresi dolmuş (401).' };
+    if (res.status === 404) return { ok: false, msg: 'Depo bulunamadı ya da bu token\'ın depoya erişimi yok (404).' };
+    if (res.status === 403) return { ok: false, msg: 'GitHub erişimi reddetti veya istek limiti aşıldı (403). Biraz sonra tekrar deneyin.' };
+    if (!res.ok) return { ok: false, msg: 'GitHub beklenmeyen yanıt verdi (HTTP ' + res.status + ').' };
+    let meta = null;
+    try { meta = await res.json(); } catch (e) {}
+    if (!meta || !meta.permissions || meta.permissions.push !== true) {
+      return { ok: false, msg: 'Bu token ile depoda yazma (push) yetkiniz yok. Yönetici modu açılmadı.' };
+    }
+    // Klasik token'larda kapsam başlığı varsa yazma kapsamını da kontrol et
+    const scopes = res.headers.get('X-OAuth-Scopes');
+    if (scopes !== null && scopes.trim() !== '') {
+      const list = scopes.split(',').map(x => x.trim());
+      const needed = meta.private ? ['repo'] : ['repo', 'public_repo'];
+      if (!needed.some(n => list.includes(n))) {
+        return { ok: false, msg: 'Token\'ın depoya yazma kapsamı yok (repo / public_repo gerekli).' };
+      }
+    }
+    return { ok: true };
+  }
+
+  function showLoginError(msg) {
+    const el = document.getElementById('admin-login-error');
+    if (!el) { showToast(msg, true); return; }
+    el.textContent = msg;
+    el.classList.toggle('hidden', !msg);
+  }
+
+  function openLoginDialog() {
+    const dlg = document.getElementById('admin-login-dialog');
+    if (!dlg) return;
+    const gh = getGhCreds();
+    const o = document.getElementById('login-gh-owner');
+    const r = document.getElementById('login-gh-repo');
+    const sess = document.getElementById('login-gh-session');
+    if (o && !o.value) o.value = gh.owner;
+    if (r && !r.value) r.value = gh.repo;
+    if (sess) sess.checked = gh.sessionOnly;
+    syncPersistWarning();
+    if (!dlg.open) dlg.showModal();
+    setTimeout(() => document.getElementById(gh.owner ? 'login-gh-token' : 'login-gh-owner')?.focus(), 80);
+  }
+
+  function syncPersistWarning() {
+    const sess = document.getElementById('login-gh-session');
+    document.getElementById('login-persist-warning')?.classList.toggle('hidden', !sess || sess.checked);
+  }
+
+  async function handleLoginSubmit(e) {
+    e.preventDefault();
+    const owner = document.getElementById('login-gh-owner').value.trim();
+    const repo = document.getElementById('login-gh-repo').value.trim();
+    const tokenInp = document.getElementById('login-gh-token');
+    const token = tokenInp.value.trim();
+    const sessionOnly = document.getElementById('login-gh-session').checked;
+    const btn = document.getElementById('admin-login-submit');
+    showLoginError('');
+    if (btn) { btn.disabled = true; btn.textContent = 'Doğrulanıyor...'; }
+    try {
+      const v = await verifyGitHubAccess(owner, repo, token);
+      if (!v.ok) { showLoginError(v.msg); return; }
+      saveGhCreds(owner, repo, token, sessionOnly);
+      tokenInp.value = '';
+      document.getElementById('admin-login-dialog')?.close();
+      enableAdminMode();
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = 'Doğrula ve Giriş Yap'; }
+    }
+  }
+
+  /* Sayfa açılışı: kayıtlı token varsa yeniden doğrula, yoksa giriş formunu göster */
+  async function initAdminPage() {
+    const dlg = document.getElementById('admin-login-dialog');
+    if (dlg && !dlg.dataset.bound) {
+      dlg.dataset.bound = '1';
+      document.getElementById('admin-login-form')?.addEventListener('submit', handleLoginSubmit);
+      document.getElementById('login-gh-session')?.addEventListener('change', syncPersistWarning);
+      // Giriş yapılmadan diyalog Esc ile kapatılamasın
+      dlg.addEventListener('cancel', ev => { if (!S.isAdmin) ev.preventDefault(); });
+    }
+    const gh = getGhCreds();
+    if (gh.owner && gh.repo && gh.token) {
+      const v = await verifyGitHubAccess(gh.owner, gh.repo, gh.token);
+      if (v.ok) { enableAdminMode(); return; }
+      openLoginDialog();
+      showLoginError('Kayıtlı token doğrulanamadı: ' + v.msg);
+      return;
+    }
+    openLoginDialog();
+  }
+
+  /* --- YÖNETİCİ MODU AÇ / KAPAT --- */
   function enableAdminMode() {
     S.isAdmin = true;
     document.getElementById('admin-banner')?.classList.remove('hidden');
@@ -116,24 +230,24 @@
   }
 
   function exitAdminMode() {
+    if (S.hasUnsavedChanges && !confirm('Yayınlanmamış değişiklikler var. Yine de çıkış yapılsın mı?')) return;
     S.isAdmin = false;
-    sessionStorage.removeItem('pd_admin_ok');
+    clearGhToken();
     document.getElementById('admin-banner')?.classList.add('hidden');
     document.getElementById('design-studio-bar')?.classList.add('hidden');
     document.getElementById('kpi-section')?.classList.add('hidden');
     document.getElementById('admin-drag-hint')?.classList.add('hidden');
     S.renderHeader();
     S.render();
-    showToast('Yönetici modundan çıkıldı.');
+    showToast('Yönetici modundan çıkıldı, token silindi.');
+    openLoginDialog();
   }
 
-  /* --- #84 TOKEN GÜVENLİĞİ (sessionStorage / localStorage) --- */
-  function getGhCreds() {
-    const owner = localStorage.getItem('pd_gh_owner') || '';
-    const repo = localStorage.getItem('pd_gh_repo') || '';
-    const sessionOnly = localStorage.getItem('pd_gh_session_only') === '1';
-    const token = sessionStorage.getItem('pd_gh_token') || (sessionOnly ? '' : (localStorage.getItem('pd_gh_token') || ''));
-    return { owner, repo, token, sessionOnly };
+  /* Yayın/yedek çıktısında eski PIN alanı asla yer almasın */
+  function exportConfig() {
+    const c = JSON.parse(JSON.stringify(S.siteConfig));
+    delete c.adminPinHash;
+    return c;
   }
 
   /* --- AYARLAR MODALI (#84, #85, #95, #100) --- */
@@ -162,10 +276,7 @@
               <div><label class="form-label">WhatsApp (905...)</label><input id="set-wa" class="input-field" value="${esc(c.whatsapp)}"></div>
               <div><label class="form-label">Instagram (@kullanici)</label><input id="set-ig" class="input-field" value="${esc(c.instagram || '')}"></div>
             </div>
-            <div class="form-grid-2">
-              <div><label class="form-label">Yeni Yönetici PIN (Opsiyonel)</label><input type="password" inputmode="numeric" id="set-pin" class="input-field" placeholder="Değiştirmek için yazın"></div>
-              <div><label class="form-label">Sayaç Kodu (#100)</label><input id="set-analytics" class="input-field" value="${esc(c.analyticsCode || '')}" placeholder="gc:siteadi veya cf:token"></div>
-            </div>
+            <div><label class="form-label">Sayaç Kodu (#100)</label><input id="set-analytics" class="input-field" value="${esc(c.analyticsCode || '')}" placeholder="gc:siteadi veya cf:token"></div>
             <label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;cursor:pointer;">
               <input type="checkbox" id="set-snow" ${c.snowEffect !== false ? 'checked' : ''} style="width:16px;height:16px;">
               <span>❄ Kar Yağışı Efekti Aktif</span>
@@ -188,19 +299,12 @@
             <div><label class="form-label">Geri Sayım Hedef Tarihi (ISO)</label><input id="set-camp-date" class="input-field" value="${esc(camp.targetDate || '2027-01-01T00:00:00+03:00')}"></div>
           </div>
 
-          <!-- #84 & #85 GitHub Token Güvenliği -->
+          <!-- #84 & #85 GitHub bağlantısı (token yalnız giriş ekranında, doğrulanarak değiştirilir) -->
           <div class="form-section" style="background:#fffbeb;border-color:#fde68a;">
-            <div style="font-weight:800;font-size:12.5px;">3. GitHub Canlı Yayın &amp; Token Güvenliği</div>
-            <div class="form-grid-2">
-              <div><label class="form-label">GitHub Kullanıcı Adı</label><input id="set-gh-owner" class="input-field" value="${esc(gh.owner)}" placeholder="ornek: kullanici"></div>
-              <div><label class="form-label">Depo (Repo) Adı</label><input id="set-gh-repo" class="input-field" value="${esc(gh.repo)}" placeholder="ornek: mireve"></div>
-            </div>
-            <div><label class="form-label">GitHub Personal Access Token</label><input type="password" id="set-gh-token" class="input-field" value="${esc(gh.token)}" placeholder="github_pat_..."></div>
-            <label style="display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:700;cursor:pointer;">
-              <input type="checkbox" id="set-gh-session" ${gh.sessionOnly ? 'checked' : ''} style="width:15px;height:15px;">
-              <span>🔒 Token'ı sadece bu oturumda tut (sessionStorage — sekme kapanınca silinir)</span>
-            </label>
+            <div style="font-weight:800;font-size:12.5px;">3. GitHub Canlı Yayın</div>
+            <div style="font-size:12px;">Bağlı depo: <b>${esc(gh.owner)}/${esc(gh.repo)}</b> — Token saklama: <b>${gh.sessionOnly ? 'yalnız bu oturum (sessionStorage)' : 'bu cihazda kalıcı (localStorage)'}</b></div>
             <div style="font-size:11px;color:#78350f;line-height:1.45;background:#fef3c7;padding:8px 10px;border-radius:10px;">
+              Depo veya token değiştirmek için <b>Çıkış</b> yapıp yeniden giriş yapın; yeni token GitHub üzerinden doğrulanır.
               <b>Güvenlik İpucu (#85):</b> GitHub → Settings → Developer settings → <b>Fine-grained tokens</b> bölümünden <u>yalnızca bu depo</u> için <b>Contents: Read and write</b> yetkili token oluşturun.
             </div>
           </div>
@@ -217,17 +321,6 @@
       S.siteConfig.snowEffect = document.getElementById('set-snow').checked;
       S.siteConfig.analyticsCode = document.getElementById('set-analytics').value.trim();
 
-      const newPin = document.getElementById('set-pin').value.trim();
-      if (newPin.length > 0 && newPin.length < 4) {
-        showToast('PIN en az 4 karakter olmalıdır.', true);
-        return;
-      }
-      if (newPin.length >= 4) {
-        const h = await sha256Hex(newPin);
-        S.siteConfig.adminPinHash = h;
-        try { localStorage.setItem('pd_admin_pin_hash', h); } catch (err) {}
-      }
-
       S.siteConfig.campaign = {
         enabled: document.getElementById('set-camp-on').checked,
         badge: document.getElementById('set-camp-badge').value.trim(),
@@ -236,21 +329,6 @@
         subtitle: document.getElementById('set-camp-sub').value.trim(),
         targetDate: document.getElementById('set-camp-date').value.trim()
       };
-
-      const owner = document.getElementById('set-gh-owner').value.trim();
-      const repo = document.getElementById('set-gh-repo').value.trim();
-      const token = document.getElementById('set-gh-token').value.trim();
-      const sessOnly = document.getElementById('set-gh-session').checked;
-      localStorage.setItem('pd_gh_owner', owner);
-      localStorage.setItem('pd_gh_repo', repo);
-      localStorage.setItem('pd_gh_session_only', sessOnly ? '1' : '0');
-      if (sessOnly) {
-        sessionStorage.setItem('pd_gh_token', token);
-        localStorage.removeItem('pd_gh_token');
-      } else {
-        localStorage.setItem('pd_gh_token', token);
-        sessionStorage.removeItem('pd_gh_token');
-      }
 
       S.switchTheme(S.siteConfig.layout, false);
       S.renderHeader();
@@ -335,7 +413,7 @@
   /* --- #99 TARİHLİ YEDEK İNDİRME --- */
   function downloadBackup() {
     const today = new Date().toISOString().slice(0, 10);
-    const payload = JSON.stringify({ config: S.siteConfig, products: S.products }, null, 2);
+    const payload = JSON.stringify({ config: exportConfig(), products: S.products }, null, 2);
     const blob = new Blob([payload], { type: 'application/json;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -399,8 +477,8 @@
   async function publishToGitHub() {
     const { owner, repo, token } = getGhCreds();
     if (!owner || !repo || !token) {
-      showToast('Lütfen önce Ayarlar\'dan GitHub bilgilerinizi girin.', true);
-      openSettingsModal();
+      showToast('GitHub oturumu bulunamadı — lütfen token ile yeniden doğrulayın.', true);
+      openLoginDialog(); // değişiklikler bellekte korunur
       return;
     }
     const btn = document.getElementById('btn-publish');
@@ -415,7 +493,7 @@
         const meta = await getRes.json();
         sha = meta.sha || '';
       }
-      const content = utf8ToBase64(JSON.stringify({ config: S.siteConfig, products: S.products }));
+      const content = utf8ToBase64(JSON.stringify({ config: exportConfig(), products: S.products }));
       const putRes = await fetch(apiUrl, {
         method: 'PUT',
         headers: Object.assign({ 'Content-Type': 'application/json' }, headers),
@@ -771,6 +849,8 @@
   /* --- AKSİYON YÖNLENDİRİCİ --- */
   function handleAction(act, btn) {
     const id = Number(btn?.dataset?.id);
+    // Token doğrulanmadan (yönetici modu kapalıyken) hiçbir yönetici işlemi çalışmasın
+    if (!S.isAdmin) { openLoginDialog(); return; }
     if (act === 'admin-open-settings') openSettingsModal();
     else if (act === 'admin-open-bulk-price') openBulkPriceModal();
     else if (act === 'admin-check-dups') checkDuplicates();
@@ -783,7 +863,7 @@
   }
 
   window.MIREVE_ADMIN = {
-    verifyPin,
+    initAdminPage,
     enableAdminMode,
     exitAdminMode,
     markChanged,
