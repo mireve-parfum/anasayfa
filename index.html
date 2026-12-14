@@ -46,32 +46,6 @@
 <!-- TOAST BİLDİRİMİ (#87) -->
 <div id="app-toast" role="status"></div>
 
-<!-- YÖNETİCİ TEMA ÇUBUĞU -->
-<div id="design-studio-bar" class="hidden">
-  <div class="container studio-inner">
-    <span style="font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#fcd34d;">3 Vitrin Tasarımı:</span>
-    <div id="arch-switcher-pills" class="studio-pills no-scrollbar"></div>
-  </div>
-</div>
-
-<!-- YÖNETİCİ BİLGİ ŞERİDİ -->
-<div id="admin-banner" class="hidden">
-  <div class="container admin-banner-inner">
-    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-      <span style="background:#f59e0b;color:#2c1e16;font-weight:800;padding:2px 8px;border-radius:6px;font-size:10px;">YÖNETİCİ MODU</span>
-      <span id="publish-status" style="font-size:11px;opacity:.9;">Değişiklikler için "Canlıya Yayınla" butonuna basın.</span>
-    </div>
-    <div class="admin-actions">
-      <button type="button" class="btn btn-subtle" style="min-height:30px;font-size:11px;" data-action="admin-open-bulk-price">Toplu Fiyat</button>
-      <button type="button" class="btn btn-subtle" style="min-height:30px;font-size:11px;" data-action="admin-check-dups">Yinelenen Kontrol</button>
-      <button type="button" class="btn btn-subtle" style="min-height:30px;font-size:11px;" data-action="admin-backup">Yedek İndir</button>
-      <button type="button" class="btn btn-subtle" style="min-height:30px;font-size:11px;" data-action="admin-open-settings">Ayarlar</button>
-      <button type="button" id="btn-publish" class="btn btn-wa" style="min-height:30px;font-size:11px;" data-action="admin-open-diff">Canlıya Yayınla</button>
-      <button type="button" class="btn btn-danger" style="min-height:30px;font-size:11px;" data-action="admin-exit">Çıkış</button>
-    </div>
-  </div>
-</div>
-
 <!-- ÜST BAR -->
 <header id="site-header" class="site-header"></header>
 
@@ -82,14 +56,6 @@
 
   <!-- INSTAGRAM BİYOGRAFİ HIZLI KISAYOLLARI (#80) -->
   <div id="bio-shortcuts" class="bio-shortcuts no-scrollbar"></div>
-
-  <!-- YÖNETİCİ KPI KARTLARI -->
-  <section id="kpi-section" class="kpi-grid hidden">
-    <div class="kpi-card"><div><span class="kpi-label">Toplam Ürün</span><span id="stat-total" class="kpi-val">0</span></div></div>
-    <div class="kpi-card"><div><span class="kpi-label">Marka Sayısı</span><span id="stat-brands" class="kpi-val">0</span></div></div>
-    <div class="kpi-card"><div><span class="kpi-label">Stoktaki Adet</span><span id="stat-stock" class="kpi-val" style="color:#16a34a;">0</span></div></div>
-    <div class="kpi-card"><div><span class="kpi-label">Toplam Değer</span><span id="stat-value" class="kpi-val">₺0</span></div></div>
-  </section>
 
   <!-- ARAMA & FİLTRE PANELİ (Kompakt Tek Sembollü Filtre) -->
   <section class="filter-box" id="filter-panel">
@@ -144,7 +110,6 @@
   <!-- SONUÇ SAYACI -->
   <div class="results-meta">
     <span id="results-count-text">Yükleniyor...</span>
-    <span id="admin-drag-hint" class="hidden" style="color:#b45309;font-weight:700;">↕ Yönetici: Kartları sürükleyip sıralayabilirsiniz</span>
   </div>
 
   <!-- ÜRÜN LİSTESİ (Başlangıçta #1 Skeleton gösterilir) -->
@@ -293,24 +258,6 @@
   </div>
 </dialog>
 
-<!-- 5. YÖNETİCİ PIN MODALI -->
-<dialog id="pin-dialog" class="app-dialog xs">
-  <div class="dialog-sheet">
-    <div class="dialog-header">
-      <h3 style="margin:0;font-size:16px;">🔒 Yönetici Girişi</h3>
-      <button type="button" class="btn btn-subtle btn-icon" style="min-height:32px;width:32px;" data-action="close-dialog" data-target="pin-dialog">✕</button>
-    </div>
-    <div class="dialog-body">
-      <form id="pin-form" style="display:flex;flex-direction:column;gap:10px;text-align:center;">
-        <p style="margin:0;font-size:12px;color:#6e5547;">Yönetici PIN kodunuzu girin</p>
-        <input type="password" inputmode="numeric" id="pin-input" required placeholder="PIN Kodu" class="input-field" style="text-align:center;font-size:18px;letter-spacing:0.25em;font-weight:800;">
-        <p id="pin-error" class="hidden" style="margin:0;font-size:12px;color:#dc2626;font-weight:700;">Hatalı PIN kodu!</p>
-        <button type="submit" class="btn btn-accent" style="width:100%;">Giriş Yap</button>
-      </form>
-    </div>
-  </div>
-</dialog>
-
 <!-- 5b. UYGULAMA YÜKLEME REHBERİ (iOS & Android) -->
 <dialog id="pwa-install-dialog" class="app-dialog xs">
   <div class="dialog-sheet">
@@ -322,13 +269,6 @@
     <div class="dialog-body" id="pwa-install-body" style="font-size:13px;line-height:1.55;color:#4a3529;"></div>
   </div>
 </dialog>
-
-<!-- 6. YÖNETİCİ MODALLARI (admin.js tarafından doldurulur) -->
-<dialog id="admin-settings-dialog" class="app-dialog"></dialog>
-<dialog id="admin-studio-dialog" class="app-dialog"></dialog>
-<dialog id="admin-bulk-dialog" class="app-dialog sm"></dialog>
-<dialog id="admin-diff-dialog" class="app-dialog sm"></dialog>
-<dialog id="admin-share-dialog" class="app-dialog sm"></dialog>
 
 <script src="./snow.js?v=35" defer></script>
 <script src="./app.js?v=35" defer></script>
