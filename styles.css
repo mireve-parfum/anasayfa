@@ -108,6 +108,20 @@ body {
 }
 
 button, a, select, input, textarea { font-family: inherit; touch-action: manipulation; }
+
+/* "İçeriğe atla" bağlantısı: yalnız klavye odağında görünür */
+.skip-link {
+  position: absolute; left: 8px; top: 8px; z-index: 1000;
+  padding: 10px 16px; border-radius: 10px;
+  background: #141210; color: #fde68a; font-weight: 800; font-size: 14px; text-decoration: none;
+  transform: translateY(-200%); opacity: 0; pointer-events: none;
+}
+.skip-link:focus, .skip-link:focus-visible {
+  transform: none; opacity: 1; pointer-events: auto;
+  outline: 2.5px solid #fde68a; outline-offset: 2px;
+}
+#content-area { scroll-margin-top: 96px; }
+#content-area:focus { outline: none; }
 button { cursor: pointer; }
 a { color: inherit; text-decoration: none; }
 img { max-width: 100%; display: block; }
