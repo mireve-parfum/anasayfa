@@ -987,7 +987,7 @@
     return new Promise((resolve, reject) => {
       if (window.JSZip) { resolve(window.JSZip); return; }
       const s = document.createElement('script');
-      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+      s.src = './vendor/jszip.min.js?v=3.10.1';
       s.onload = () => resolve(window.JSZip);
       s.onerror = () => reject(new Error('JSZip yüklenemedi'));
       document.head.appendChild(s);

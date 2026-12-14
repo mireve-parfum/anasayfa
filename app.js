@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  const APP_VER = '42';
+  const APP_VER = '43';
   /* Yönetim sayfası bayrağı: yalnız yönetim sayfası <html data-admin-page="1"> taşır.
      (CSP script-src 'self' olduğu için satır içi <script> ile bayrak verilemiyor.) */
   const IS_ADMIN_PAGE = document.documentElement.getAttribute('data-admin-page') === '1';
