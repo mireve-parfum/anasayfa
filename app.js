@@ -2,7 +2,26 @@
 (function () {
   'use strict';
 
-  const APP_VER = '38';
+  const APP_VER = '45';
+  /* Yönetim sayfası bayrağı: yalnız yönetim sayfası <html data-admin-page="1"> taşır.
+     (CSP script-src 'self' olduğu için satır içi <script> ile bayrak verilemiyor.) */
+  const IS_ADMIN_PAGE = document.documentElement.getAttribute('data-admin-page') === '1';
+  window.MIREVE_ADMIN_PAGE = IS_ADMIN_PAGE;
+  /* Yönetim oturumu anahtarları (sessionStorage). Herkese açık sayfada hiçbir üçüncü taraf betik
+     (analitik) yüklenmeden ÖNCE silinir; yönetimden mağazaya dönüldüğünde token sekmede kalmaz. */
+  const ADMIN_SESSION_KEYS = ['pd_gh_token', 'pd_admin_ok'];
+  function clearAdminSession() {
+    try { ADMIN_SESSION_KEYS.forEach(k => sessionStorage.removeItem(k)); } catch (e) {}
+  }
+  window.MIREVE_CLEAR_ADMIN_SESSION = clearAdminSession;
+  if (!IS_ADMIN_PAGE) clearAdminSession();
+  else {
+    /* Yönetim sayfası "Mağazaya Dön" bağlantısı: gezinmeden önce oturum token'ını sil */
+    document.addEventListener('click', e => {
+      const t = e.target;
+      if (t && t.closest && t.closest('[data-clear-admin-session]')) clearAdminSession();
+    }, true);
+  }
   const DEFAULT_WA_PHONE = '905374709906';
 
   /* #36 Inline SVG İkon Seti (FontAwesome CDN kaldırıldı) */
@@ -29,8 +48,8 @@
 
   const WORLD_BRANDS = [
     'CHANEL','TOM FORD','DIOR','CREED','LOUIS VUITTON','MAISON FRANCIS KURKDJIAN',
-    'XERJOFF','PARFUMS DE MARLY','BYREDO','KILIAN PARIS','AMOUAGE','INITIO',
-    'NISHANE','VERSACE','YVES SAINT LAURENT','GIORGIO ARMANI','GUERLAIN','HERMÈS',
+    'XERJOFF','PARFUMS DE MARLY','BYREDO','KILIAN PARIS','BVLGARI','GUCCI',
+    'NISHANE','VERSACE','YVES SAINT LAURENT','GIORGIO ARMANI','MEMO PARIS','EX NIHILO',
     'PRADA','CAROLINA HERRERA','JEAN PAUL GAULTIER','PACO RABANNE','LANCÔME','CHLOÉ'
   ];
 
@@ -78,7 +97,6 @@
       layout: 'mobile-app',
       snowEffect: true,
       analyticsCode: '',
-      adminPinHash: '0423acf4e3692639ca2cc07427002220d10b07b19654cfaa53e46b19e80467b4',
       campaign: {
         enabled: true,
         badge: '❄ YENİ YIL İNDİRİMLERİ 2027',
@@ -92,6 +110,7 @@
     initialProductsSnapshot: [],
     activeArch: 'mobile-app',
     isAdmin: false,
+    isAdminPage: IS_ADMIN_PAGE,
     hasUnsavedChanges: false,
     searchQuery: '',
     activeBrand: 'Tümü',
@@ -130,18 +149,28 @@
   }
   STATE.normTR = normTR;
 
-  function safeImg(src) {
-    let s = String(src || '').trim();
-    if (!s) return FALLBACK_SVG;
-    if (s.startsWith('data:image/') || s.startsWith('https://')) return s;
-    if (s.startsWith('./images/')) s = s.slice(9);
-    else if (s.startsWith('images/')) s = s.slice(7);
-    const clean = s.split('?')[0];
-    if (/^(\.\/)?[a-zA-Z0-9_-]+\.(webp|jpg|jpeg|png)$/i.test(clean)) {
-      return clean + '?v=' + APP_VER;
-    }
-    return FALLBACK_SVG;
+  /* Yalnız güvenli görsel kaynakları: ./gorsel/… dosyaları; yönetim sayfasında ayrıca aynı kökenli blob: önizlemeleri.
+     https:// ve data: girdileri kabul edilmez (boş/geçersiz → yerleşik SVG yer tutucu). Çıktı HTML özniteliği için kaçışlıdır. */
+  const BLOB_RE = /^blob:https?:\/\/[^\s"'<>\\/]+\/[0-9a-f-]{36}$/i;
+  function isOwnBlob(u) {
+    return IS_ADMIN_PAGE && typeof u === 'string' && BLOB_RE.test(u) && u.startsWith('blob:' + window.location.origin + '/');
   }
+  function safeImg(src) {
+    const s = String(src || '').trim();
+    if (!s) return esc(FALLBACK_SVG);
+    const m = s.match(/^(?:\.\/)?gorsel\/([a-zA-Z0-9_-]+\.(?:webp|jpe?g|png))$/);
+    if (m) {
+      const path = './gorsel/' + m[1];
+      // Yönetici oturumunda henüz yüklenmemiş (bekleyen) görselin yerel önizlemesi
+      const local = STATE.localImages && STATE.localImages[path];
+      return esc(isOwnBlob(local) ? local : path);
+    }
+    if (isOwnBlob(s)) return esc(s);
+    return esc(FALLBACK_SVG);
+  }
+  /* Kart / şerit / küçük önizleme için thumb (yoksa img) */
+  function thumbImg(p) { return safeImg((p && (p.thumb || p.img)) || ''); }
+  STATE.thumbImg = thumbImg;
   STATE.safeImg = safeImg;
 
   function normalizeWaPhone(raw) {
@@ -191,6 +220,7 @@
     p.marketPrice = Math.max(0, Number(p.marketPrice) || 0);
     p.stock = Math.max(0, Number(p.stock ?? 1));
     p.img = String(p.img || '');
+    if (p.thumb !== undefined) p.thumb = String(p.thumb || '');
     p.notes = Object.assign({ top: '', mid: '', base: '' }, p.notes || {});
     p.accords = Array.isArray(p.accords) ? p.accords : [];
     p.seasons = Object.assign({ spring: 50, summer: 50, fall: 50, winter: 50 }, p.seasons || {});
@@ -221,39 +251,40 @@
     ].sort((a, b) => b.v - a.v)[0];
     const dn = p.dayNight || {};
     const isNight = (Number(dn.night) || 50) > (Number(dn.day) || 50);
+    /* Sezon/gündüz-gece verisi girilmemişse (hepsi eşit) yanlış rozet gösterme */
+    const sv = [s.winter, s.summer, s.spring, s.fall].map(x => Number(x) || 0);
+    if (sv.every(x => x === sv[0]) && (Number(dn.day) || 50) === (Number(dn.night) || 50)) return '';
     return `<span class="badge-season">${bestSeason.ic}${bestSeason.label} • ${isNight ? SVG.moon + 'Gece' : SVG.sun + 'Gündüz'}</span>`;
   }
 
-  /* #100 Ziyaretçi & Tıklama Sayacı */
+  /* #100 Ziyaretçi & Tıklama Sayacı (yalnız GoatCounter: "gc:siteadi").
+     Site adı katı biçimde doğrulanır; geçersizse hiçbir betik eklenmez.
+     Cloudflare Web Analytics ("cf:") desteği kaldırıldı (CSP'de izinli değil). */
+  const GC_SITE_RE = /^[a-z0-9-]{1,63}$/;
+  STATE.GC_SITE_RE = GC_SITE_RE;
   function loadAnalytics(code) {
     const c = String(code || '').trim();
-    if (!c) return;
-    if (c.startsWith('gc:')) {
-      const site = c.slice(3).trim();
-      if (!site || document.getElementById('gc-script')) return;
-      const s = document.createElement('script');
-      s.id = 'gc-script';
-      s.async = true;
-      s.setAttribute('data-goatcounter', `https://${site}.goatcounter.com/count`);
-      s.src = 'https://gc.zgo.at/count.js';
-      document.head.appendChild(s);
-    } else if (c.startsWith('cf:')) {
-      const token = c.slice(3).trim();
-      if (!token || document.getElementById('cf-script')) return;
-      const s = document.createElement('script');
-      s.id = 'cf-script';
-      s.defer = true;
-      s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
-      s.setAttribute('data-cf-beacon', JSON.stringify({ token }));
-      document.head.appendChild(s);
-    }
+    if (!c.startsWith('gc:')) return;
+    const site = c.slice(3);
+    if (!GC_SITE_RE.test(site) || document.getElementById('gc-script')) return;
+    const s = document.createElement('script');
+    s.id = 'gc-script';
+    s.async = true;
+    s.setAttribute('data-goatcounter', 'https://' + site + '.goatcounter.com/count');
+    s.src = 'https://gc.zgo.at/count.js';
+    document.head.appendChild(s);
   }
-  function trackEvent(path) {
+  function trackEvent(path, title) {
     try {
       if (window.goatcounter && typeof window.goatcounter.count === 'function') {
-        window.goatcounter.count({ path, event: true });
+        const o = { path, event: true };
+        if (title) o.title = title;
+        window.goatcounter.count(o);
       }
     } catch (e) {}
+  }
+  function productLabel(p) {
+    return `${p.brand} ${p.name} (#${p.id})`.replace(/\s+/g, ' ').trim();
   }
 
   /* --- DEPOLAMA (LOCALSTORAGE) --- */
@@ -361,7 +392,7 @@
         ${c.targetDate ? `
         <div class="promo-countdown">
           <span class="promo-cd-label">Kampanya Bitiş</span>
-          <div id="ny-countdown" class="promo-cd-val">--g:--s:--d:--sn</div>
+          <div id="ny-countdown" class="promo-cd-val" role="timer" aria-label="Kampanya bitişine kalan süre"><span class="cd-unit"><b>--</b><i>gün</i></span><span class="cd-unit"><b>--</b><i>sa</i></span><span class="cd-unit"><b>--</b><i>dk</i></span><span class="cd-unit"><b>--</b><i>sn</i></span></div>
         </div>` : ''}
       </div>`;
     startCountdown(c.targetDate);
@@ -382,7 +413,10 @@
       const h = Math.floor((diff % 86400000) / 3600000);
       const m = Math.floor((diff % 3600000) / 60000);
       const s = Math.floor((diff % 60000) / 1000);
-      el.textContent = `${String(d).padStart(2,'0')}g:${String(h).padStart(2,'0')}s:${String(m).padStart(2,'0')}d:${String(s).padStart(2,'0')}sn`;
+      const pad = n => String(n).padStart(2, '0');
+      el.innerHTML = [[d, 'gün'], [h, 'sa'], [m, 'dk'], [s, 'sn']]
+        .map(([v, l]) => `<span class="cd-unit"><b>${pad(v)}</b><i>${l}</i></span>`).join('');
+      el.setAttribute('aria-label', `Kampanya bitişine kalan süre: ${d} gün ${h} saat ${m} dakika`);
     };
     tick();
     countdownTimer = setInterval(tick, 1000);
@@ -468,7 +502,8 @@
       '@type': 'Store',
       name: STATE.siteConfig.storeName || 'MIREVÉ | PARFUM',
       description: 'Seçkin niş ve tasarımcı parfüm koleksiyonu.',
-      image: './og-cover.png',
+      url: 'https://mireve-parfum.github.io/anasayfa/',
+      image: 'https://mireve-parfum.github.io/anasayfa/og-cover.png',
       priceRange: '₺₺',
       hasOfferCatalog: {
         '@type': 'OfferCatalog',
@@ -532,46 +567,6 @@
   }
 
   /* --- FİLTRE KONTROLLERİNİ ÇİZ --- */
-  /* Masaüstü: Fare tekerleği + tutup sürükleme ile yatay kaydırma */
-  function bindDesktopHorizontalScroll(el) {
-    if (!el || el.dataset.hScrollBound) return;
-    el.dataset.hScrollBound = '1';
-    el.addEventListener('wheel', e => {
-      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-        e.preventDefault();
-        el.scrollLeft += e.deltaY;
-      }
-    }, { passive: false });
-    let isDown = false, startX = 0, scrollLeft = 0, moved = false;
-    el.addEventListener('mousedown', e => {
-      if (e.button !== 0) return;
-      isDown = true;
-      moved = false;
-      startX = e.pageX - el.offsetLeft;
-      scrollLeft = el.scrollLeft;
-    });
-    el.addEventListener('mousemove', e => {
-      if (!isDown) return;
-      const x = e.pageX - el.offsetLeft;
-      const walk = x - startX;
-      if (Math.abs(walk) > 6) {
-        moved = true;
-        el.classList.add('is-dragging');
-      }
-      if (moved) {
-        e.preventDefault();
-        el.scrollLeft = scrollLeft - walk;
-      }
-    });
-    const stopDrag = () => {
-      if (!isDown) return;
-      isDown = false;
-      setTimeout(() => el.classList.remove('is-dragging'), 30);
-    };
-    el.addEventListener('mouseup', stopDrag);
-    el.addEventListener('mouseleave', stopDrag);
-  }
-
   function renderFiltersUI() {
     const pool = getVisiblePool();
     // Brand dropdown
@@ -608,12 +603,10 @@
     const nav = document.getElementById('brand-navigation-slot');
     if (nav) {
       const brandFirstImg = {};
-      pool.forEach(p => { if (!brandFirstImg[p.brand]) brandFirstImg[p.brand] = safeImg(p.img); });
-      nav.innerHTML = `
-      <button type="button" class="story-nav-arrow prev" data-action="scroll-brands" data-dir="-1" aria-label="Sola kaydır">‹</button>
-      <div class="story-row no-scrollbar" id="brand-story-row">
+      pool.forEach(p => { if (!brandFirstImg[p.brand]) brandFirstImg[p.brand] = thumbImg(p); });
+      nav.innerHTML = `<div class="story-row no-scrollbar">
         <button type="button" class="story-btn ${STATE.activeBrand === 'Tümü' ? 'active' : ''}" data-action="set-brand" data-val="Tümü">
-          <span class="story-ring" style="font-weight:800;font-size:11px;">TÜMÜ</span>
+          <span class="story-ring" style="font-weight:800;font-size:12px;">TÜMÜ</span>
           <span class="story-label">Tümü</span>
         </button>
         ${brands.map(b => `
@@ -621,9 +614,7 @@
             <span class="story-ring"><img src="${brandFirstImg[b]}" alt="${esc(b)}" loading="lazy" decoding="async"></span>
             <span class="story-label">${esc(b)}</span>
           </button>`).join('')}
-      </div>
-      <button type="button" class="story-nav-arrow next" data-action="scroll-brands" data-dir="1" aria-label="Sağa kaydır">›</button>`;
-      bindDesktopHorizontalScroll(nav.querySelector('.story-row'));
+      </div>`;
     }
     renderSearchSuggests();
     renderActiveFiltersBar();
@@ -679,20 +670,21 @@
     return `
       <article class="p-card" data-id="${p.id}" ${dragAttrs}>
         <div class="p-media" data-action="open-detail" data-id="${p.id}">
-          <img class="p-img" src="${safeImg(p.img)}" alt="${esc(p.brand)} ${esc(p.name)}" ${prio} decoding="async">
+          <span class="p-open" role="button" tabindex="0" data-action="open-detail" data-id="${p.id}" aria-label="${esc(p.brand)} ${esc(p.name)} detayını aç"></span>
+          <img class="p-img" src="${thumbImg(p)}" alt="${esc(p.brand)} ${esc(p.name)}" width="400" height="500" ${prio} decoding="async">
           <div class="p-top-left">
             ${disc.has ? `<span class="badge-pill badge-discount">-%${disc.pct}</span>` : ''}
             <span class="badge-pill badge-gender">${esc(p.gender)}</span>
           </div>
           <div class="p-top-right">
-            <button type="button" class="icon-fab ${isFav ? 'fav-on' : ''}" data-action="toggle-fav" data-id="${p.id}" title="Favoriye Ekle">${isFav ? SVG.heartFill : SVG.heart}</button>
-            <button type="button" class="icon-fab ${isCmp ? 'cmp-on' : ''}" data-action="toggle-compare" data-id="${p.id}" title="Karşılaştır">${SVG.compare}</button>
+            <button type="button" class="icon-fab ${isFav ? 'fav-on' : ''}" data-action="toggle-fav" data-id="${p.id}" title="Favoriye Ekle" aria-label="Favoriye ekle" aria-pressed="${isFav}">${isFav ? SVG.heartFill : SVG.heart}</button>
+            <button type="button" class="icon-fab ${isCmp ? 'cmp-on' : ''}" data-action="toggle-compare" data-id="${p.id}" title="Karşılaştır" aria-label="Karşılaştır" aria-pressed="${isCmp}">${SVG.compare}</button>
           </div>
           <div class="p-bot-left">${getSeasonTimeBadge(p)}</div>
         </div>
         <div class="p-body">
-          <div class="p-brand">${esc(p.brand)}</div>
-          <h3 class="p-name" data-action="open-detail" data-id="${p.id}">${esc(p.name)}</h3>
+          <div class="p-brand" lang="en">${esc(p.brand)}</div>
+          <h3 class="p-name" data-action="open-detail" data-id="${p.id}"><span class="p-name-btn" role="button" tabindex="0" data-action="open-detail" data-id="${p.id}">${esc(p.name)}</span></h3>
           <div class="p-meta">${esc(p.tone)} • ${esc(p.ml)}</div>
           <div class="p-price-wrap">
             <data class="p-price" value="${p.price}">₺${p.price.toLocaleString('tr-TR')}</data>
@@ -727,8 +719,6 @@
 
     const cntEl = document.getElementById('results-count-text');
     if (cntEl) cntEl.textContent = `${filtered.length} parfüm listeleniyor`;
-    const hdrCat = document.getElementById('header-catalog-counter');
-    if (hdrCat) hdrCat.innerHTML = `Katalog: <strong>${filtered.length}</strong> parfüm`;
 
     const area = document.getElementById('content-area');
     if (!area) return;
@@ -744,10 +734,10 @@
           <button type="button" class="btn btn-accent" data-action="reset-filters">Tüm Filtreleri Sıfırla</button>
           <div class="empty-suggests">
             ${top3.map(p => `
-              <div class="recent-card" style="max-width:none;" data-action="open-detail" data-id="${p.id}">
-                <img src="${safeImg(p.img)}" alt="${esc(p.name)}" loading="lazy" decoding="async">
+              <div class="recent-card" style="max-width:none;" role="button" tabindex="0" data-action="open-detail" data-id="${p.id}">
+                <img src="${thumbImg(p)}" alt="${esc(p.name)}" loading="lazy" decoding="async">
                 <div class="recent-card-body">
-                  <div class="p-brand">${esc(p.brand)}</div>
+                  <div class="p-brand" lang="en">${esc(p.brand)}</div>
                   <div style="font-weight:700;font-size:12px;">${esc(p.name)}</div>
                   <div style="font-weight:800;font-size:12px;color:var(--price-color);">₺${p.price.toLocaleString('tr-TR')}</div>
                 </div>
@@ -809,11 +799,11 @@
     if (!list.length) { sec.classList.add('hidden'); return; }
     sec.classList.remove('hidden');
     row.innerHTML = list.map(p => `
-      <div class="recent-card" data-action="open-detail" data-id="${p.id}">
-        <img src="${safeImg(p.img)}" alt="${esc(p.name)}" loading="lazy" decoding="async">
+      <div class="recent-card" role="button" tabindex="0" data-action="open-detail" data-id="${p.id}">
+        <img src="${thumbImg(p)}" alt="${esc(p.name)}" loading="lazy" decoding="async">
         <div class="recent-card-body">
-          <div class="p-brand">${esc(p.brand)}</div>
-          <div style="font-weight:700;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.name)}</div>
+          <div class="p-brand" lang="en">${esc(p.brand)}</div>
+          <div style="font-weight:700;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.name)}</div>
           <div style="font-weight:800;font-size:12px;color:var(--price-color);">₺${p.price.toLocaleString('tr-TR')}</div>
         </div>
       </div>`).join('');
@@ -825,7 +815,7 @@
     const p = STATE.products.find(x => x.id === id);
     if (!p) return;
     addRecent(id);
-    trackEvent('/product/' + id);
+    { const lbl = productLabel(p); trackEvent('Ürün: ' + lbl, lbl); }
 
     const dlg = document.getElementById('detail-dialog');
     const th = TONE_THEMES[p.tone] || TONE_THEMES['Oryantal'];
@@ -836,7 +826,7 @@
     const splitNotes = str => String(str || '').split(/[,•]/).map(s => s.trim()).filter(Boolean);
     const renderNoteTags = arr => arr.length
       ? arr.map(n => `<button type="button" class="note-tag" data-action="search-note" data-val="${esc(n)}">${esc(n)}</button>`).join('')
-      : '<span style="font-size:11px;opacity:.6;">Belirtilmedi</span>';
+      : '<span style="font-size:12px;opacity:.6;">Belirtilmedi</span>';
 
     /* #57 Benzer Parfümler */
     const similar = getVisiblePool()
@@ -849,18 +839,18 @@
         <div class="sheet-handle"></div>
         <div class="dialog-header" style="background:${th.header};color:#fff;border-bottom:none;">
           <div style="min-width:0;">
-            <div style="font-size:10px;letter-spacing:.18em;text-transform:uppercase;opacity:.85;font-weight:700;">${esc(p.brand)} • ${esc(p.gender)}</div>
+            <div style="font-size:12px;letter-spacing:.18em;text-transform:uppercase;opacity:.85;font-weight:700;">${esc(p.brand)} • ${esc(p.gender)}</div>
             <h3 class="editorial-font" style="margin:2px 0 0;font-size:20px;line-height:1.2;">${esc(p.name)}</h3>
           </div>
           <div style="display:flex;gap:6px;flex-shrink:0;">
-            <button type="button" class="btn btn-icon" style="min-height:34px;width:34px;background:rgba(255,255,255,0.2);color:#fff;" data-action="web-share" data-id="${p.id}" title="Paylaş">${SVG.share}</button>
-            <button type="button" class="btn btn-icon" style="min-height:34px;width:34px;background:rgba(255,255,255,0.2);color:#fff;" data-action="close-dialog" data-target="detail-dialog" title="Kapat">✕</button>
+            <button type="button" class="btn btn-icon" style="min-height:34px;width:34px;background:rgba(255,255,255,0.2);color:#fff;" data-action="web-share" data-id="${p.id}" title="Paylaş" aria-label="Paylaş">${SVG.share}</button>
+            <button type="button" class="btn btn-icon" style="min-height:34px;width:34px;background:rgba(255,255,255,0.2);color:#fff;" data-action="close-dialog" data-target="detail-dialog" title="Kapat" aria-label="Kapat">✕</button>
           </div>
         </div>
         <div class="dialog-body">
           <div class="detail-hero">
             <div class="detail-hero-media">
-              <img class="detail-hero-img" src="${safeImg(p.img)}" alt="${esc(p.name)}">
+              <img class="detail-hero-img" src="${safeImg(p.img)}" alt="${esc(p.name)}" width="800" height="800" decoding="async">
             </div>
             <div class="detail-hero-info">
               <div class="detail-badges-row">
@@ -897,11 +887,11 @@
             <div class="similar-grid">
               ${similar.map(s => `
                 <button type="button" class="similar-card" data-action="open-detail" data-id="${s.id}">
-                  <img src="${safeImg(s.img)}" alt="${esc(s.name)}" loading="lazy" decoding="async">
+                  <img src="${thumbImg(s)}" alt="${esc(s.name)}" loading="lazy" decoding="async">
                   <div style="padding:6px;">
-                    <div class="p-brand" style="font-size:9px;">${esc(s.brand)}</div>
-                    <div style="font-weight:700;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(s.name)}</div>
-                    <div style="font-weight:800;font-size:11px;color:${th.accent};">₺${s.price.toLocaleString('tr-TR')}</div>
+                    <div class="p-brand" lang="en" style="font-size:12px;">${esc(s.brand)}</div>
+                    <div style="font-weight:700;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(s.name)}</div>
+                    <div style="font-weight:800;font-size:12px;color:${th.accent};">₺${s.price.toLocaleString('tr-TR')}</div>
                   </div>
                 </button>`).join('')}
             </div>
@@ -909,7 +899,7 @@
         </div>
         <!-- #47 Thumb Zone Sticky Footer -->
         <div class="dialog-footer">
-          <button type="button" class="btn btn-subtle btn-icon ${isFav ? 'fav-on' : ''}" data-action="toggle-fav" data-id="${p.id}" title="Favori">${isFav ? SVG.heartFill : SVG.heart}</button>
+          <button type="button" class="btn btn-subtle btn-icon ${isFav ? 'fav-on' : ''}" data-action="toggle-fav" data-id="${p.id}" title="Favori" aria-label="Favori" aria-pressed="${isFav}">${isFav ? SVG.heartFill : SVG.heart}</button>
           <button type="button" class="btn ${inCart ? 'btn-wa' : 'btn-accent'}" style="flex:1;" data-action="add-cart" data-id="${p.id}">${inCart ? `✓ Sepette (${inCart.qty}) +1` : 'Sepete Ekle'}</button>
           <button type="button" class="btn btn-wa" style="flex:1;" data-action="quick-wa" data-id="${p.id}">${SVG.wa} WhatsApp</button>
           ${STATE.isAdmin ? `<button type="button" class="btn btn-subtle" data-action="admin-open-share" data-id="${p.id}">1:1 / 9:16 Kart</button>` : ''}
@@ -936,6 +926,21 @@
     render();
     const dlg = document.getElementById('cart-dialog');
     if (dlg && dlg.open) renderCartModal();
+  }
+
+  function trackCartOrder(channel) {
+    const rows = STATE.cart.map(c => {
+      const p = STATE.products.find(x => x.id === c.id);
+      return p ? { p, qty: c.qty } : null;
+    }).filter(Boolean);
+    if (!rows.length) return;
+    const qty = rows.reduce((t, r) => t + r.qty, 0);
+    const names = rows.map(r => productLabel(r.p)).join(' | ').slice(0, 300);
+    trackEvent(`Sepet siparişi (${channel}): ${rows.length} ürün, ${qty} adet`, names);
+    rows.slice(0, 10).forEach(r => {
+      const lbl = productLabel(r.p);
+      trackEvent(`Sepetten sipariş: ${lbl}`, lbl);
+    });
   }
 
   function composeOrderMessage() {
@@ -966,8 +971,6 @@
     });
     const hdrCnt = document.getElementById('header-cart-count');
     if (hdrCnt) hdrCnt.textContent = totalQty;
-    const hdrSel = document.getElementById('header-selection-counter');
-    if (hdrSel) hdrSel.innerHTML = `Sepet: <strong>${totalQty}</strong>`;
     const bar = document.getElementById('cart-bar');
     if (bar) {
       bar.classList.toggle('hidden', totalQty === 0);
@@ -995,9 +998,9 @@
       return `
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:#faf6f0;border:1px solid #eadccf;border-radius:12px;padding:8px 10px;">
           <div style="min-width:0;flex:1;">
-            <div class="p-brand" style="font-size:9px;">${esc(p.brand)}</div>
+            <div class="p-brand" lang="en" style="font-size:12px;">${esc(p.brand)}</div>
             <div style="font-weight:700;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.name)}</div>
-            <div style="font-size:11px;color:#8f3822;font-weight:800;">₺${(p.price * c.qty).toLocaleString('tr-TR')}</div>
+            <div style="font-size:12px;color:#8f3822;font-weight:800;">₺${(p.price * c.qty).toLocaleString('tr-TR')}</div>
           </div>
           <div class="qty-ctrl">
             <button type="button" class="qty-btn" data-action="cart-qty" data-id="${p.id}" data-delta="-1">−</button>
@@ -1045,11 +1048,11 @@
     const body = document.getElementById('compare-body');
     const col = p => `
       <div class="compare-col">
-        <img src="${safeImg(p.img)}" alt="${esc(p.name)}" style="width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:10px;margin-bottom:8px;">
-        <div class="p-brand">${esc(p.brand)}</div>
+        <img src="${safeImg(p.img)}" alt="${esc(p.name)}" loading="lazy" decoding="async" style="width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:10px;margin-bottom:8px;">
+        <div class="p-brand" lang="en">${esc(p.brand)}</div>
         <div class="editorial-font" style="font-weight:700;font-size:15px;">${esc(p.name)}</div>
         <div style="font-weight:900;font-size:16px;color:var(--price-color);margin:4px 0;">₺${p.price.toLocaleString('tr-TR')}</div>
-        <div style="font-size:11.5px;line-height:1.6;color:#4a3529;">
+        <div style="font-size:12px;line-height:1.6;color:#4a3529;">
           <div><b>Cinsiyet:</b> ${esc(p.gender)}</div>
           <div><b>Hacim:</b> ${esc(p.ml)}</div>
           <div><b>Ton:</b> ${esc(p.tone)}</div>
@@ -1088,15 +1091,15 @@
 
     const out = document.getElementById('advisor-results');
     out.innerHTML = scored.map(({ p, pct, reason }) => `
-      <div style="display:flex;gap:10px;align-items:center;background:#faf6f0;border:1px solid #eadccf;border-radius:14px;padding:9px;cursor:pointer;" data-action="open-detail" data-id="${p.id}">
-        <img src="${safeImg(p.img)}" alt="${esc(p.name)}" style="width:54px;height:68px;object-fit:cover;border-radius:10px;">
+      <div style="display:flex;gap:10px;align-items:center;background:#faf6f0;border:1px solid #eadccf;border-radius:14px;padding:9px;cursor:pointer;" role="button" tabindex="0" data-action="open-detail" data-id="${p.id}">
+        <img src="${thumbImg(p)}" alt="${esc(p.name)}" loading="lazy" decoding="async" width="54" height="68" style="width:54px;height:68px;object-fit:cover;border-radius:10px;">
         <div style="min-width:0;flex:1;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-            <span class="p-brand">${esc(p.brand)}</span>
-            <span style="background:#16a34a;color:#fff;font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;">%${pct} Uyumlu</span>
+            <span class="p-brand" lang="en">${esc(p.brand)}</span>
+            <span style="background:#15803d;color:#fff;font-size:12px;font-weight:800;padding:2px 7px;border-radius:999px;">%${pct} Uyumlu</span>
           </div>
           <div style="font-weight:800;font-size:13px;">${esc(p.name)}</div>
-          <div style="font-size:11px;color:#5c4334;margin-top:2px;">${esc(reason)}</div>
+          <div style="font-size:12px;color:#5c4334;margin-top:2px;">${esc(reason)}</div>
           <div style="font-weight:800;font-size:12px;color:#8f3822;margin-top:2px;">₺${p.price.toLocaleString('tr-TR')}</div>
         </div>
       </div>`).join('');
@@ -1155,7 +1158,7 @@
           <div><b>1. Adım:</b> Safari ekranının altındaki <b>Paylaş (⬆️)</b> simgesine dokunun.</div>
           <div><b>2. Adım:</b> Açılan menüde aşağı kaydırıp <b>"Ana Ekrana Ekle" (➕)</b> seçeneğine dokunun ve <b>Ekle</b> deyin.</div>
         </div>
-        <p style="margin:0;font-size:11.5px;color:#6e5547;">Not: Instagram/WhatsApp içinden açtıysanız önce sağ alttaki pusula ikonuyla <b>Safari'de Aç</b> yapın.</p>`;
+        <p style="margin:0;font-size:12px;color:#6e5547;">Not: Instagram/WhatsApp içinden açtıysanız önce sağ alttaki pusula ikonuyla <b>Safari'de Aç</b> yapın.</p>`;
     } else {
       body.innerHTML = `
         <p style="margin:0 0 10px;">MIREVÉ | PARFUM kataloğunu telefonunuza uygulama olarak eklemek için:</p>
@@ -1229,7 +1232,21 @@
       dlg.addEventListener('touchcancel', endDrag, { passive: true });
     });
 
+    // Klavye: role="button" olan (yerel düğme olmayan) öğeler Enter / Boşluk ile açılsın
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+      const t = e.target;
+      if (!t || t.nodeType !== 1 || t.tagName === 'BUTTON' || t.tagName === 'A' || t.tagName === 'INPUT') return;
+      if (t.getAttribute('role') === 'button' && t.hasAttribute('data-action')) {
+        e.preventDefault();
+        t.click();
+      }
+    });
+
     // Global click delegation
+    document.addEventListener('click', e => {
+      if (e.target.closest('#bar-wa-direct, #modal-wa-direct')) trackCartOrder('WhatsApp');
+    });
     document.addEventListener('click', async e => {
       const btn = e.target.closest('[data-action]');
       if (!btn) return;
@@ -1257,6 +1274,7 @@
         renderCartModal();
         document.getElementById('cart-dialog').showModal();
       } else if (act === 'cart-ig') {
+        trackCartOrder('Instagram');
         openInstagramDM(composeOrderMessage());
       } else if (act === 'general-ig') {
         openInstagramDM('Merhaba, MIREVÉ | PARFUM kataloğunuzdan sipariş vermek istiyorum.');
@@ -1264,7 +1282,7 @@
         e.stopPropagation();
         const p = STATE.products.find(x => x.id === id);
         if (p) {
-          trackEvent('/order/whatsapp/' + id);
+          { const lbl = productLabel(p); trackEvent('WhatsApp: ' + lbl, lbl); }
           window.open(buildWhatsAppUrl(`Merhaba, MIREVÉ | PARFUM kataloğunuzdan bu ürün için sipariş vermek istiyorum:\n• *${p.brand}* — ${p.name} (${p.ml})`), '_blank', 'noopener,noreferrer');
         }
       } else if (act === 'toggle-fav') {
@@ -1294,12 +1312,6 @@
       } else if (act === 'set-accord') {
         STATE.activeAccord = btn.dataset.val;
         render();
-      } else if (act === 'scroll-brands') {
-        const row = document.getElementById('brand-story-row');
-        if (row) {
-          const dir = Number(btn.dataset.dir) || 1;
-          row.scrollBy({ left: dir * 280, behavior: 'smooth' });
-        }
       } else if (act === 'set-brand') {
         STATE.activeBrand = btn.dataset.val;
         render();
@@ -1366,7 +1378,7 @@
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } else if (act === 'switch-theme') {
         switchTheme(btn.dataset.themeId, true);
-      } else if (act.startsWith('admin-')) {
+      } else if (act.startsWith('admin-') && IS_ADMIN_PAGE) {
         try {
           const adm = await loadAdminScript();
           adm.handleAction(act, btn);
@@ -1421,17 +1433,6 @@
     window.addEventListener('online', () => { syncOnline(); showToast('✓ İnternet bağlantısı geri geldi.'); });
     window.addEventListener('offline', () => { syncOnline(); showToast('İnternet bağlantısı kesildi.', true); });
     syncOnline();
-
-    /* PIN Formu -> admin.js üzerinden doğrula */
-    document.getElementById('pin-form')?.addEventListener('submit', async e => {
-      e.preventDefault();
-      try {
-        const adm = await loadAdminScript();
-        await adm.verifyPin();
-      } catch (err) {
-        showToast('Yönetici modülü yüklenemedi.', true);
-      }
-    });
   }
 
   /* --- BAŞLATMA --- */
@@ -1442,6 +1443,15 @@
     renderSkeleton();
     bindEvents();
     loadLocalLists();
+    /* Eski PIN akışından kalan yerel anahtarları temizle */
+    try { localStorage.removeItem('pd_admin_pin_hash'); sessionStorage.removeItem('pd_admin_ok'); } catch (e) {}
+    /* Eski sürümlerin açık metin kalıcı token kaydını hiçbir sayfada bırakma (bildirim yönetim sayfasında bir kez) */
+    try {
+      if (localStorage.getItem('pd_gh_token') !== null) {
+        localStorage.removeItem('pd_gh_token');
+        localStorage.setItem('pd_gh_legacy_note', '1');
+      }
+    } catch (e) {}
 
     try {
       /* #39 Sadece sürüm tabanlı önbellek kırıcı (Date.now() yok) */
@@ -1451,13 +1461,12 @@
       if (data.config) {
         STATE.siteConfig = Object.assign(STATE.siteConfig, data.config);
         if (data.config.campaign) STATE.siteConfig.campaign = Object.assign(STATE.siteConfig.campaign, data.config.campaign);
-        if (data.config.adminPinHash && /^[a-f0-9]{64}$/i.test(data.config.adminPinHash)) {
-          try { localStorage.setItem('pd_admin_pin_hash', data.config.adminPinHash.toLowerCase()); } catch (e) {}
-        }
+        delete STATE.siteConfig.adminPinHash; // eski PIN alanı artık kullanılmıyor
       }
       const list = Array.isArray(data) ? data : (data.products || []);
       STATE.products = list.map(normalizeProduct);
-      STATE.initialProductsSnapshot = JSON.parse(JSON.stringify(STATE.products));
+      // Yalnız yönetim sayfasında değişiklik özeti için ilk durum kopyası gerekir; herkese açık sayfada kopya yok
+      if (window.MIREVE_ADMIN_PAGE) STATE.initialProductsSnapshot = JSON.parse(JSON.stringify(STATE.products));
     } catch (err) {
       document.getElementById('content-area').innerHTML = `
         <div class="empty-state">
@@ -1486,20 +1495,19 @@
     render();
     setupInfiniteScroll();
     if (window.setSnowActive) window.setSnowActive(STATE.siteConfig.snowEffect !== false);
-    loadAnalytics(STATE.siteConfig.analyticsCode);
+    if (!IS_ADMIN_PAGE) { clearAdminSession(); loadAnalytics(STATE.siteConfig.analyticsCode); }
 
     const openId = Number(params.get('urun'));
     if (openId && STATE.products.some(p => p.id === openId)) {
       setTimeout(() => openDetail(openId), 120);
     }
 
-    if (params.get('yonetim') === '1') {
-      if (sessionStorage.getItem('pd_admin_ok') === '1') {
-        loadAdminScript().then(adm => adm.enableAdminMode()).catch(() => {});
-      } else {
-        document.getElementById('pin-dialog').showModal();
-        setTimeout(() => document.getElementById('pin-input')?.focus(), 100);
-      }
+    /* Yönetici modu yalnız yönetim sayfasında ve yalnız GitHub token doğrulanınca açılır */
+    if (IS_ADMIN_PAGE && window.top !== window.self) return; // çerçeve içinde yönetim modülü yüklenmez
+    if (IS_ADMIN_PAGE) {
+      loadAdminScript()
+        .then(adm => adm.initAdminPage())
+        .catch(() => showToast('Yönetici modülü yüklenemedi.', true));
     }
   }
 

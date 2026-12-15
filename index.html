@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob:; script-src 'self' https://cdnjs.cloudflare.com https://gc.zgo.at https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://api.github.com https://*.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'self';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://gc.zgo.at; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://*.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'self';">
 <meta name="theme-color" content="#261a14">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -15,21 +15,24 @@
 <meta property="og:title" content="MIREVÉ | PARFUM — Butik Parfüm Kataloğu">
 <meta property="og:description" content="2027'ye İmza Kokunuzla Girin — %84'e varan yeni yıl indirimleriyle tek tıkla sipariş verin.">
 <meta property="og:type" content="website">
-<meta property="og:image" content="./og-cover.png">
+<meta property="og:url" content="https://mireve-parfum.github.io/anasayfa/">
+<meta property="og:image" content="https://mireve-parfum.github.io/anasayfa/og-cover.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="MIREVÉ | PARFUM — Butik Parfüm Kataloğu">
 <meta name="twitter:description" content="Seçkin niş ve tasarımcı parfüm koleksiyonu. Tek tıkla WhatsApp sipariş.">
-<meta name="twitter:image" content="./og-cover.png">
+<meta name="twitter:image" content="https://mireve-parfum.github.io/anasayfa/og-cover.png">
+<link rel="canonical" href="https://mireve-parfum.github.io/anasayfa/">
 <link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="manifest" href="./manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./styles.css?v=38">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./styles.css?v=45">
 <script type="application/ld+json" id="jsonld-store">{}</script>
 </head>
 <body>
+<a class="skip-link" href="#content-area">İçeriğe atla</a>
 
 <div id="offline-banner" class="hidden">Bağlantı yok — Çevrimdışı moddasınız. Canlıya yayınlama ve yeni görsel yükleme yapılamaz.</div>
 
@@ -46,32 +49,6 @@
 <!-- TOAST BİLDİRİMİ (#87) -->
 <div id="app-toast" role="status"></div>
 
-<!-- YÖNETİCİ TEMA ÇUBUĞU -->
-<div id="design-studio-bar" class="hidden">
-  <div class="container studio-inner">
-    <span style="font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#fcd34d;">3 Vitrin Tasarımı:</span>
-    <div id="arch-switcher-pills" class="studio-pills no-scrollbar"></div>
-  </div>
-</div>
-
-<!-- YÖNETİCİ BİLGİ ŞERİDİ -->
-<div id="admin-banner" class="hidden">
-  <div class="container admin-banner-inner">
-    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-      <span style="background:#f59e0b;color:#2c1e16;font-weight:800;padding:2px 8px;border-radius:6px;font-size:10px;">YÖNETİCİ MODU</span>
-      <span id="publish-status" style="font-size:11px;opacity:.9;">Değişiklikler için "Canlıya Yayınla" butonuna basın.</span>
-    </div>
-    <div class="admin-actions">
-      <button type="button" class="btn btn-subtle" style="min-height:30px;font-size:11px;" data-action="admin-open-bulk-price">Toplu Fiyat</button>
-      <button type="button" class="btn btn-subtle" style="min-height:30px;font-size:11px;" data-action="admin-check-dups">Yinelenen Kontrol</button>
-      <button type="button" class="btn btn-subtle" style="min-height:30px;font-size:11px;" data-action="admin-backup">Yedek İndir</button>
-      <button type="button" class="btn btn-subtle" style="min-height:30px;font-size:11px;" data-action="admin-open-settings">Ayarlar</button>
-      <button type="button" id="btn-publish" class="btn btn-wa" style="min-height:30px;font-size:11px;" data-action="admin-open-diff">Canlıya Yayınla</button>
-      <button type="button" class="btn btn-danger" style="min-height:30px;font-size:11px;" data-action="admin-exit">Çıkış</button>
-    </div>
-  </div>
-</div>
-
 <!-- ÜST BAR -->
 <header id="site-header" class="site-header"></header>
 
@@ -81,23 +58,17 @@
   <section id="campaign-banner-slot"></section>
 
   <!-- INSTAGRAM BİYOGRAFİ HIZLI KISAYOLLARI (#80) -->
-  <div id="bio-shortcuts" class="bio-shortcuts no-scrollbar"></div>
-
-  <!-- YÖNETİCİ KPI KARTLARI -->
-  <section id="kpi-section" class="kpi-grid hidden">
-    <div class="kpi-card"><div><span class="kpi-label">Toplam Ürün</span><span id="stat-total" class="kpi-val">0</span></div></div>
-    <div class="kpi-card"><div><span class="kpi-label">Marka Sayısı</span><span id="stat-brands" class="kpi-val">0</span></div></div>
-    <div class="kpi-card"><div><span class="kpi-label">Stoktaki Adet</span><span id="stat-stock" class="kpi-val" style="color:#16a34a;">0</span></div></div>
-    <div class="kpi-card"><div><span class="kpi-label">Toplam Değer</span><span id="stat-value" class="kpi-val">₺0</span></div></div>
-  </section>
+  <div class="scroll-fade-wrap bio-wrap">
+    <div id="bio-shortcuts" class="bio-shortcuts no-scrollbar"></div>
+  </div>
 
   <!-- ARAMA & FİLTRE PANELİ (Kompakt Tek Sembollü Filtre) -->
   <section class="filter-box" id="filter-panel">
     <div class="filter-compact-bar">
       <div class="search-wrap" style="flex:1;min-width:0;">
         <span class="search-icon" id="search-icon-slot"></span>
-        <input type="search" id="search-input" class="input-field" placeholder="Marka, parfüm veya nota ara..." autocomplete="off">
-        <button type="button" id="search-clear-btn" class="search-clear-btn hidden" data-action="clear-search" title="Temizle">✕</button>
+        <input type="search" id="search-input" class="input-field" aria-label="Marka, parfüm veya nota ara" placeholder="Marka, parfüm veya nota ara..." autocomplete="off">
+        <button type="button" id="search-clear-btn" class="search-clear-btn hidden" data-action="clear-search" title="Temizle" aria-label="Aramayı temizle">✕</button>
       </div>
       <button type="button" id="toggle-filters-btn" class="btn btn-subtle btn-icon filter-toggle-btn" data-action="toggle-filters" aria-expanded="false" title="Filtrele ve Sırala">
         <svg class="svg-ic" style="width:18px;height:18px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="9" cy="6" r="2.2" fill="currentColor"/><circle cx="15" cy="12" r="2.2" fill="currentColor"/><circle cx="10" cy="18" r="2.2" fill="currentColor"/></svg>
@@ -108,17 +79,17 @@
     <!-- Açılır / Kapanır Filtre & Sıralama Çekmecesi -->
     <div id="advanced-filters-drawer" class="advanced-filters-drawer hidden">
       <div class="filter-drawer-grid">
-        <select id="brand-filter-select" class="input-field" title="Marka Filtresi">
+        <select id="brand-filter-select" class="input-field" aria-label="Marka filtresi" title="Marka Filtresi">
           <option value="Tümü">Tüm Markalar</option>
         </select>
-        <select id="sort-select" class="input-field" title="Sıralama">
+        <select id="sort-select" class="input-field" aria-label="Sıralama" title="Sıralama">
           <option value="az" selected>Sırala: A'dan Z'ye (Alfabetik)</option>
           <option value="default">Sırala: Önerilen</option>
           <option value="price-asc">Fiyat: Artan</option>
           <option value="price-desc">Fiyat: Azalan</option>
           <option value="discount-desc">İndirim: En Yüksek</option>
         </select>
-        <select id="ml-select" class="input-field" title="Hacim (ml) Filtresi">
+        <select id="ml-select" class="input-field" aria-label="Hacim (ml) filtresi" title="Hacim (ml) Filtresi">
           <option value="Tümü">Tüm Hacimler</option>
         </select>
       </div>
@@ -143,12 +114,11 @@
 
   <!-- SONUÇ SAYACI -->
   <div class="results-meta">
-    <span id="results-count-text">Yükleniyor...</span>
-    <span id="admin-drag-hint" class="hidden" style="color:#b45309;font-weight:700;">↕ Yönetici: Kartları sürükleyip sıralayabilirsiniz</span>
+    <span id="results-count-text" aria-live="polite" aria-atomic="true">Yükleniyor...</span>
   </div>
 
   <!-- ÜRÜN LİSTESİ (Başlangıçta #1 Skeleton gösterilir) -->
-  <div id="content-area"></div>
+  <div id="content-area" tabindex="-1" role="region" aria-label="Ürün listesi"></div>
 
   <!-- #40 Sonsuz Kaydırma Gözlemci Noktası -->
   <div id="scroll-sentinel" style="height:24px;"></div>
@@ -156,7 +126,9 @@
   <!-- #55 Son İncelenenler Şeridi -->
   <section id="recent-section" class="recent-section hidden">
     <h2 class="section-heading">Son İnceledikleriniz</h2>
-    <div id="recent-row" class="recent-row no-scrollbar"></div>
+    <div class="scroll-fade-wrap">
+      <div id="recent-row" class="recent-row no-scrollbar"></div>
+    </div>
   </section>
 </main>
 
@@ -177,8 +149,8 @@
 <div id="compare-bar" class="hidden">
   <span id="compare-bar-text" style="font-weight:700;">0/2 Parfüm seçildi</span>
   <div style="display:flex;gap:6px;">
-    <button type="button" class="btn btn-subtle" style="min-height:30px;font-size:11px;" data-action="clear-compare">Temizle</button>
-    <button type="button" class="btn btn-accent" style="min-height:30px;font-size:11px;background:#fbbf24;color:#111;" data-action="open-compare">Karşılaştır</button>
+    <button type="button" class="btn btn-subtle" style="min-height:30px;font-size:12px;" data-action="clear-compare">Temizle</button>
+    <button type="button" class="btn btn-accent" style="min-height:30px;font-size:12px;background:#fbbf24;color:#111;" data-action="open-compare">Karşılaştır</button>
   </div>
 </div>
 
@@ -188,13 +160,13 @@
     <span class="cart-badge-num" id="cart-count">0</span>
     <div>
       <div style="font-size:12px;font-weight:800;color:#fde68a;">Sepetiniz</div>
-      <div style="font-size:11px;opacity:.85;" id="cart-subtotal">₺0</div>
+      <div style="font-size:12px;opacity:.9;" id="cart-subtotal">₺0</div>
     </div>
   </div>
   <div style="display:flex;align-items:center;gap:6px;">
-    <button type="button" class="btn btn-subtle" style="min-height:34px;font-size:11px;background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.2);" data-action="open-cart">Sepet</button>
-    <button type="button" class="btn btn-ig" style="min-height:34px;font-size:11px;" data-action="cart-ig"><span class="hide-sm">Instagram</span><span class="show-sm">IG</span></button>
-    <a id="bar-wa-direct" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-wa" style="min-height:34px;font-size:11px;">WhatsApp Sipariş</a>
+    <button type="button" class="btn btn-subtle" style="min-height:34px;font-size:12px;background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.2);" data-action="open-cart">Sepet</button>
+    <button type="button" class="btn btn-ig" style="min-height:34px;font-size:12px;" data-action="cart-ig"><span class="hide-sm">Instagram</span><span class="show-sm">IG</span></button>
+    <a id="bar-wa-direct" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-wa" style="min-height:34px;font-size:12px;">WhatsApp Sipariş</a>
   </div>
 </div>
 
@@ -209,7 +181,7 @@
     <div class="sheet-handle"></div>
     <div class="dialog-header">
       <h3 class="editorial-font" style="margin:0;font-size:18px;">Sipariş Sepetim</h3>
-      <button type="button" class="btn btn-subtle btn-icon" style="min-height:34px;width:34px;" data-action="close-dialog" data-target="cart-dialog">✕</button>
+      <button type="button" class="btn btn-subtle btn-icon" style="min-height:34px;width:34px;" aria-label="Kapat" data-action="close-dialog" data-target="cart-dialog">✕</button>
     </div>
     <div class="dialog-body">
       <div id="cart-items" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;"></div>
@@ -218,6 +190,7 @@
         <span id="cart-final-total" style="font-size:18px;font-weight:900;color:#8f3822;">₺0</span>
       </div>
       <div class="form-section" style="margin-bottom:12px;">
+        <label for="cart-customer" class="sr-only">Adınız / Teslimat notunuz</label>
         <input id="cart-customer" class="input-field" placeholder="Adınız / Teslimat Notunuz (Opsiyonel)">
       </div>
 
@@ -236,12 +209,12 @@
     <div class="sheet-handle"></div>
     <div class="dialog-header">
       <h3 class="editorial-font" style="margin:0;font-size:18px;">✨ Akıllı Koku Danışmanı</h3>
-      <button type="button" class="btn btn-subtle btn-icon" style="min-height:34px;width:34px;" data-action="close-dialog" data-target="advisor-dialog">✕</button>
+      <button type="button" class="btn btn-subtle btn-icon" style="min-height:34px;width:34px;" aria-label="Kapat" data-action="close-dialog" data-target="advisor-dialog">✕</button>
     </div>
     <div class="dialog-body">
       <div class="form-grid-2" style="margin-bottom:10px;">
         <div>
-          <label class="form-label">Cinsiyet</label>
+          <label class="form-label" for="adv-gender">Cinsiyet</label>
           <select id="adv-gender" class="input-field">
             <option value="Tümü">Fark Etmez</option>
             <option value="Kadın">Kadın</option>
@@ -250,7 +223,7 @@
           </select>
         </div>
         <div>
-          <label class="form-label">Mevsim / Ortam</label>
+          <label class="form-label" for="adv-season">Mevsim / Ortam</label>
           <select id="adv-season" class="input-field">
             <option value="Yaz">Yaz / Gündüz</option>
             <option value="Kış">Kış / Gece</option>
@@ -259,7 +232,7 @@
           </select>
         </div>
         <div>
-          <label class="form-label">Koku Tercihi</label>
+          <label class="form-label" for="adv-tone">Koku Tercihi</label>
           <select id="adv-tone" class="input-field">
             <option value="Tümü">Tüm Tonlar</option>
             <option value="Oryantal">Oryantal / Baharatlı</option>
@@ -271,7 +244,7 @@
           </select>
         </div>
         <div>
-          <label class="form-label">Maks. Bütçe (₺)</label>
+          <label class="form-label" for="adv-budget">Maks. Bütçe (₺)</label>
           <input type="number" id="adv-budget" value="3000" class="input-field">
         </div>
       </div>
@@ -287,27 +260,9 @@
     <div class="sheet-handle"></div>
     <div class="dialog-header">
       <h3 class="editorial-font" style="margin:0;font-size:18px;">⚖️ Parfüm Karşılaştırma</h3>
-      <button type="button" class="btn btn-subtle btn-icon" style="min-height:34px;width:34px;" data-action="close-dialog" data-target="compare-dialog">✕</button>
+      <button type="button" class="btn btn-subtle btn-icon" style="min-height:34px;width:34px;" aria-label="Kapat" data-action="close-dialog" data-target="compare-dialog">✕</button>
     </div>
     <div class="dialog-body" id="compare-body"></div>
-  </div>
-</dialog>
-
-<!-- 5. YÖNETİCİ PIN MODALI -->
-<dialog id="pin-dialog" class="app-dialog xs">
-  <div class="dialog-sheet">
-    <div class="dialog-header">
-      <h3 style="margin:0;font-size:16px;">🔒 Yönetici Girişi</h3>
-      <button type="button" class="btn btn-subtle btn-icon" style="min-height:32px;width:32px;" data-action="close-dialog" data-target="pin-dialog">✕</button>
-    </div>
-    <div class="dialog-body">
-      <form id="pin-form" style="display:flex;flex-direction:column;gap:10px;text-align:center;">
-        <p style="margin:0;font-size:12px;color:#6e5547;">Yönetici PIN kodunuzu girin</p>
-        <input type="password" inputmode="numeric" id="pin-input" required placeholder="PIN Kodu" class="input-field" style="text-align:center;font-size:18px;letter-spacing:0.25em;font-weight:800;">
-        <p id="pin-error" class="hidden" style="margin:0;font-size:12px;color:#dc2626;font-weight:700;">Hatalı PIN kodu!</p>
-        <button type="submit" class="btn btn-accent" style="width:100%;">Giriş Yap</button>
-      </form>
-    </div>
   </div>
 </dialog>
 
@@ -317,20 +272,14 @@
     <div class="sheet-handle"></div>
     <div class="dialog-header">
       <h3 class="editorial-font" style="margin:0;font-size:17px;">📲 Uygulamayı Yükle</h3>
-      <button type="button" class="btn btn-subtle btn-icon" style="min-height:32px;width:32px;" data-action="close-dialog" data-target="pwa-install-dialog">✕</button>
+      <button type="button" class="btn btn-subtle btn-icon" style="min-height:32px;width:32px;" aria-label="Kapat" data-action="close-dialog" data-target="pwa-install-dialog">✕</button>
     </div>
     <div class="dialog-body" id="pwa-install-body" style="font-size:13px;line-height:1.55;color:#4a3529;"></div>
   </div>
 </dialog>
 
-<!-- 6. YÖNETİCİ MODALLARI (admin.js tarafından doldurulur) -->
-<dialog id="admin-settings-dialog" class="app-dialog"></dialog>
-<dialog id="admin-studio-dialog" class="app-dialog"></dialog>
-<dialog id="admin-bulk-dialog" class="app-dialog sm"></dialog>
-<dialog id="admin-diff-dialog" class="app-dialog sm"></dialog>
-<dialog id="admin-share-dialog" class="app-dialog sm"></dialog>
-
-<script src="./snow.js?v=38" defer></script>
-<script src="./app.js?v=38" defer></script>
+<script src="./snow.js?v=45" defer></script>
+<script src="./strip-scroll.js?v=45" defer></script>
+<script src="./app.js?v=45" defer></script>
 </body>
 </html>
