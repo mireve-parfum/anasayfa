@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  const APP_VER = '45';
+  const APP_VER = '46';
   /* Yönetim sayfası bayrağı: yalnız yönetim sayfası <html data-admin-page="1"> taşır.
      (CSP script-src 'self' olduğu için satır içi <script> ile bayrak verilemiyor.) */
   const IS_ADMIN_PAGE = document.documentElement.getAttribute('data-admin-page') === '1';
@@ -284,7 +284,8 @@
     } catch (e) {}
   }
   function productLabel(p) {
-    return `${p.brand} ${p.name} (#${p.id})`.replace(/\s+/g, ' ').trim();
+    /* GoatCounter'da markaya göre sıralansın: "Marka – Ürün adı" */
+    return `${p.brand} – ${p.name}`.replace(/\s+/g, ' ').trim();
   }
 
   /* --- DEPOLAMA (LOCALSTORAGE) --- */
