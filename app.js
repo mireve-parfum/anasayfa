@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  const APP_VER = '43';
+  const APP_VER = '44';
   /* Yönetim sayfası bayrağı: yalnız yönetim sayfası <html data-admin-page="1"> taşır.
      (CSP script-src 'self' olduğu için satır içi <script> ile bayrak verilemiyor.) */
   const IS_ADMIN_PAGE = document.documentElement.getAttribute('data-admin-page') === '1';
@@ -48,8 +48,8 @@
 
   const WORLD_BRANDS = [
     'CHANEL','TOM FORD','DIOR','CREED','LOUIS VUITTON','MAISON FRANCIS KURKDJIAN',
-    'XERJOFF','PARFUMS DE MARLY','BYREDO','KILIAN PARIS','AMOUAGE','INITIO',
-    'NISHANE','VERSACE','YVES SAINT LAURENT','GIORGIO ARMANI','GUERLAIN','HERMÈS',
+    'XERJOFF','PARFUMS DE MARLY','BYREDO','KILIAN PARIS','BVLGARI','GUCCI',
+    'NISHANE','VERSACE','YVES SAINT LAURENT','GIORGIO ARMANI','MEMO PARIS','EX NIHILO',
     'PRADA','CAROLINA HERRERA','JEAN PAUL GAULTIER','PACO RABANNE','LANCÔME','CHLOÉ'
   ];
 
@@ -251,6 +251,9 @@
     ].sort((a, b) => b.v - a.v)[0];
     const dn = p.dayNight || {};
     const isNight = (Number(dn.night) || 50) > (Number(dn.day) || 50);
+    /* Sezon/gündüz-gece verisi girilmemişse (hepsi eşit) yanlış rozet gösterme */
+    const sv = [s.winter, s.summer, s.spring, s.fall].map(x => Number(x) || 0);
+    if (sv.every(x => x === sv[0]) && (Number(dn.day) || 50) === (Number(dn.night) || 50)) return '';
     return `<span class="badge-season">${bestSeason.ic}${bestSeason.label} • ${isNight ? SVG.moon + 'Gece' : SVG.sun + 'Gündüz'}</span>`;
   }
 
@@ -680,7 +683,7 @@
           <div class="p-bot-left">${getSeasonTimeBadge(p)}</div>
         </div>
         <div class="p-body">
-          <div class="p-brand">${esc(p.brand)}</div>
+          <div class="p-brand" lang="en">${esc(p.brand)}</div>
           <h3 class="p-name" data-action="open-detail" data-id="${p.id}"><span class="p-name-btn" role="button" tabindex="0" data-action="open-detail" data-id="${p.id}">${esc(p.name)}</span></h3>
           <div class="p-meta">${esc(p.tone)} • ${esc(p.ml)}</div>
           <div class="p-price-wrap">
@@ -734,7 +737,7 @@
               <div class="recent-card" style="max-width:none;" role="button" tabindex="0" data-action="open-detail" data-id="${p.id}">
                 <img src="${thumbImg(p)}" alt="${esc(p.name)}" loading="lazy" decoding="async">
                 <div class="recent-card-body">
-                  <div class="p-brand">${esc(p.brand)}</div>
+                  <div class="p-brand" lang="en">${esc(p.brand)}</div>
                   <div style="font-weight:700;font-size:12px;">${esc(p.name)}</div>
                   <div style="font-weight:800;font-size:12px;color:var(--price-color);">₺${p.price.toLocaleString('tr-TR')}</div>
                 </div>
@@ -799,7 +802,7 @@
       <div class="recent-card" role="button" tabindex="0" data-action="open-detail" data-id="${p.id}">
         <img src="${thumbImg(p)}" alt="${esc(p.name)}" loading="lazy" decoding="async">
         <div class="recent-card-body">
-          <div class="p-brand">${esc(p.brand)}</div>
+          <div class="p-brand" lang="en">${esc(p.brand)}</div>
           <div style="font-weight:700;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.name)}</div>
           <div style="font-weight:800;font-size:12px;color:var(--price-color);">₺${p.price.toLocaleString('tr-TR')}</div>
         </div>
@@ -886,7 +889,7 @@
                 <button type="button" class="similar-card" data-action="open-detail" data-id="${s.id}">
                   <img src="${thumbImg(s)}" alt="${esc(s.name)}" loading="lazy" decoding="async">
                   <div style="padding:6px;">
-                    <div class="p-brand" style="font-size:12px;">${esc(s.brand)}</div>
+                    <div class="p-brand" lang="en" style="font-size:12px;">${esc(s.brand)}</div>
                     <div style="font-weight:700;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(s.name)}</div>
                     <div style="font-weight:800;font-size:12px;color:${th.accent};">₺${s.price.toLocaleString('tr-TR')}</div>
                   </div>
@@ -995,7 +998,7 @@
       return `
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:#faf6f0;border:1px solid #eadccf;border-radius:12px;padding:8px 10px;">
           <div style="min-width:0;flex:1;">
-            <div class="p-brand" style="font-size:12px;">${esc(p.brand)}</div>
+            <div class="p-brand" lang="en" style="font-size:12px;">${esc(p.brand)}</div>
             <div style="font-weight:700;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.name)}</div>
             <div style="font-size:12px;color:#8f3822;font-weight:800;">₺${(p.price * c.qty).toLocaleString('tr-TR')}</div>
           </div>
@@ -1046,7 +1049,7 @@
     const col = p => `
       <div class="compare-col">
         <img src="${safeImg(p.img)}" alt="${esc(p.name)}" loading="lazy" decoding="async" style="width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:10px;margin-bottom:8px;">
-        <div class="p-brand">${esc(p.brand)}</div>
+        <div class="p-brand" lang="en">${esc(p.brand)}</div>
         <div class="editorial-font" style="font-weight:700;font-size:15px;">${esc(p.name)}</div>
         <div style="font-weight:900;font-size:16px;color:var(--price-color);margin:4px 0;">₺${p.price.toLocaleString('tr-TR')}</div>
         <div style="font-size:12px;line-height:1.6;color:#4a3529;">
@@ -1092,7 +1095,7 @@
         <img src="${thumbImg(p)}" alt="${esc(p.name)}" loading="lazy" decoding="async" width="54" height="68" style="width:54px;height:68px;object-fit:cover;border-radius:10px;">
         <div style="min-width:0;flex:1;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-            <span class="p-brand">${esc(p.brand)}</span>
+            <span class="p-brand" lang="en">${esc(p.brand)}</span>
             <span style="background:#15803d;color:#fff;font-size:12px;font-weight:800;padding:2px 7px;border-radius:999px;">%${pct} Uyumlu</span>
           </div>
           <div style="font-weight:800;font-size:13px;">${esc(p.name)}</div>
